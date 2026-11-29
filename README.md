@@ -69,12 +69,18 @@ can deliver an approval but cannot alter, replay or redirect it. Slot names are 
 only, so no slot can inject an extra line into what the owner reads. The JS client builds the same
 text, and a test checks the two match byte for byte.
 
-**With a real wallet:** `npm run demo:qorex <your qor1 address>` starts the demo with your QoreX
+**With a real wallet:** `npm run demo:qorex -- <your qor1 address>` starts the demo with your QoreX
 wallet as the owner and serves an approval page at `http://localhost:5179`. When the agent needs
 you, the page shows the memory and the text, QoreX signs it, the server pre-checks the signature
 against your key on chain (`verifyMessageWithChain`), and the relayer submits it. The contract
 decides. Your account needs a registered ML-DSA-87 key with proof of possession: QoreX registers it
 the first time you send a transaction on testnet.
+
+Status, stated plainly: the recorded live runs use a scripted owner that signs with QoreSign
+`pqSign` over the same message-signing-v1 bytes QoreX documents for `signArbitrary`. The QoreX
+approval page and server are built and smoke-tested (they serve the request and reject a wrong
+account or a signature that fails `verifyMessageWithChain`), but a signature from the QoreX app
+itself has not yet been put through a recorded run.
 
 ## Architecture
 
@@ -171,7 +177,7 @@ Fund the relayer first from the Dashboard faucet (https://dashboard.qorechain.io
 
 QoreChain SDK (accounts, hybrid ML-DSA-87 transactions, PQC key registration with proof of
 possession, EVM windows), QoreSign (message signing, recipient cards, `verifyMessageWithChain`),
-QoreSeal (ML-KEM-1024 envelopes, KEM key registry), QoreX (`signArbitrary` owner approvals),
+QoreSeal (ML-KEM-1024 envelopes, KEM key registry), QoreX (`signArbitrary` owner approval page; see status above),
 Solidity `pqcVerify` and `pqcKeyStatus`, Hardhat 3, viem.
 
 ## What was hard
