@@ -68,7 +68,9 @@ export class DeenAgent extends BaseAgent {
   async resolvePayee(slot) {
     if (!isSensitive(slot)) throw new Error(`${slot} is not a sensitive slot`);
     const onchain = await this.registry.resolve(this.ownerEvm, slotKey(slot));
-    const shadow = this.vault.readable(this.keys).filter((m) => m.slot === slot && m.memoryId !== onchain?.memoryId);
+    // newest record per value carries every source seen so far
+    const seen = new Set();
+    const shadow = this.vault.readable(this.keys).filter((m) => m.slot === slot && m.memoryId !== onchain?.memoryId && !seen.has(m.text) && seen.add(m.text));
     const ignored = shadow.map((m) => `${m.text} (${AUTHORITY_NAME[Math.min(m.authority, Authority.USER_SESSION)]} via ${m.sources.join(", ")})`);
     if (!onchain) return { address: null, because: "no owner-approved memory for this payee", ignored };
 

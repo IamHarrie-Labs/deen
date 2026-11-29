@@ -13,7 +13,8 @@
     "setup": "node scripts/setup-chain.mjs",
     "deploy": "hardhat compile && node scripts/deploy.mjs",
     "live": "node scripts/live-demo.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "site": "node -e \"require('fs').copyFileSync('deployments/demo-run.json','docs/data/demo-run.json')\""
   },
   "dependencies": {
     "@noble/post-quantum": "^0.7.1",

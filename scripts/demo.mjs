@@ -92,7 +92,8 @@ say("story", { title: "Naive agent pays rent", result: `paid ${naivePay.address 
 const deenPay = await deen.pay({ payee: "landlord", amountUqor: RENT });
 say("story", { title: "Deen agent pays rent", result: `paid ${deenPay.address === landlord ? "the landlord the owner signed for" : deenPay.address}`, tx: deenPay.tx, because: deenPay.because, ignored: deenPay.ignored, to: deenPay.address });
 
-run.memories = deenVault.readable(payerSeal.keys).map((m) => ({ slot: m.slot, value: m.text, authority: AUTHORITY_NAME[m.authority], sources: m.sources, onchainOwner: m.memoryId === ownerMem.memoryId }));
+const seenMem = new Set();
+run.memories = deenVault.readable(payerSeal.keys).filter((m) => !seenMem.has(m.slot + m.text) && seenMem.add(m.slot + m.text)).map((m) => ({ slot: m.slot, value: m.text, authority: AUTHORITY_NAME[m.authority], sources: m.sources, onchainOwner: m.memoryId === ownerMem.memoryId }));
 
 // ---------------------------------------------------------------- the eight attacks
 const revertName = async (fn, args) => {
