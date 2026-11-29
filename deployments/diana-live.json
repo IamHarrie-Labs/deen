@@ -1,0 +1,80 @@
+{
+  "registry": "0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525",
+  "owner": "qor1p5vr9wy9svx08wdk3k8fcnkcexfzv8svr0lpwk",
+  "relayer": "qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6",
+  "ranAt": "2026-11-29T13:26:04.171Z",
+  "steps": [
+    {
+      "step": "relayer opened an EVM window scoped to the registry",
+      "tx": "DEEA21F1A8BEB2F7BB12CEFDECB62BE47C53F1CB0ABB5D62A319F613736020F7"
+    },
+    {
+      "step": "owner-signed approval verified by pqcVerify and recorded",
+      "tx": "0xe2a2796ba40f6313d2a7b8f98cde44615dc66f7cff7b6380a9164408215a3feb",
+      "gasUsed": "308850",
+      "gasEstimated": "308850"
+    },
+    {
+      "step": "isTrusted(landlord memory)",
+      "result": true
+    },
+    {
+      "step": "relayer swaps in the attacker's commitment",
+      "result": "BadSignature"
+    },
+    {
+      "step": "replay of the used approval",
+      "result": "BadSignature"
+    },
+    {
+      "step": "forged signature (random bytes)",
+      "result": "BadSignature"
+    },
+    {
+      "step": "valid ML-DSA signature, but from the relayer's key",
+      "result": "BadSignature"
+    },
+    {
+      "step": "altered memory text against the recorded commitment",
+      "result": false
+    },
+    {
+      "step": "owner approves a new landlord address (supersedes)",
+      "tx": "0x2b19cdca6944cdf8c5d42c860e0ed65dff5da51afcfbec3a9c99a6f504cb9f07",
+      "gasUsed": "314062",
+      "gasEstimated": "314062"
+    },
+    {
+      "step": "isTrusted(old landlord memory)",
+      "result": false
+    },
+    {
+      "step": "resolve(payee:landlord)",
+      "result": "0xc05b4042274fe23dca782cbdd3c57ad69acf5320fc927b8860efef737bc1e7b2 0x4d1a99b39017b2f95d372fa41e6667e7a89090ffeb6ae75842f951f6c8abee0c"
+    },
+    {
+      "step": "owner starts agent epoch 2",
+      "tx": "0x6146c38a54c2f3c3976da87a886056e91ae91a78876492f5cd41730fe18520d8",
+      "gasUsed": "220691",
+      "gasEstimated": "220691"
+    },
+    {
+      "step": "owner revokes the landlord memory",
+      "tx": "0xad1bcc8e12339e0f42aa4d49e9735ceb6035865c4544325146f0440a9abf16e0",
+      "gasUsed": "242940",
+      "gasEstimated": "247740"
+    },
+    {
+      "step": "resolve(payee:landlord) after revoke",
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000000 0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "step": "relayer transfer outside the scope",
+      "result": "refused: the window does not list 0x000000000000000000000000000000000000dEaD as an allowed recipient"
+    },
+    {
+      "step": "relayer window now",
+      "result": "{\"found\":true,\"live\":true,\"openedHeight\":\"10971418\",\"expiryHeight\":\"10972618\",\"maxTxs\":\"8\",\"usedTxs\":\"4\",\"maxValue\":\"2000000\",\"usedValue\":\"320038\",\"remainingBlocks\":\"1187\",\"remainingTxs\":\"4\",\"remainingValue\":\"1679962\",\"nativeOnly\":false,\"allowedTargets\":[\"0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525\"]}"
+    }
+  ]
+}

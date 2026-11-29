@@ -1,0 +1,27 @@
+{
+  "name": "deen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Deen: your AI agent answers only to you. Post-quantum provenance for agent memory on QoreChain",
+  "scripts": {
+    "day0": "node scripts/day0-pqcverify.mjs",
+    "test": "hardhat test",
+    "compile": "hardhat compile",
+    "accounts": "node scripts/accounts.mjs",
+    "setup": "node scripts/setup-chain.mjs",
+    "deploy": "hardhat compile && node scripts/deploy.mjs",
+    "live": "node scripts/live-demo.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "^0.7.1",
+    "@qorechain/qoresign": "^0.2.0",
+    "@qorechain/sdk": "^0.14.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "hardhat": "^3.23.0"
+  }
+}
