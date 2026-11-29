@@ -109,7 +109,7 @@ footer{max-width:1180px;margin:0 auto;padding:24px;color:var(--mut);font-size:13
 
   <section>
     <h2>How it works</h2>
-    <p>The owner signs a memory's salted SHA3-256 commitment using QoreChain message signing (<code>"qorechain-msg-v1|qorechain-diana|" || data</code>, the bytes QoreX and QoreSign sign). DeenRegistry reads the owner's key itself through <code>pqcKeyStatus</code>, requires a proof of possession, and verifies the signature with <code>pqcVerify</code>. The relayer that submits approvals works through an EVM window scoped to the registry, so it can deliver approvals but never alter, replay or redirect them. The memory itself never leaves the encrypted vault.</p>
+    <p>The owner signs a memory's salted SHA3-256 commitment using QoreChain message signing (the readable approval text QoreX shows and signs, behind the <code>"qorechain-msg-v1|qorechain-diana|"</code> domain). DeenRegistry reads the owner's key itself through <code>pqcKeyStatus</code>, requires a proof of possession, and verifies the signature with <code>pqcVerify</code>. The relayer that submits approvals works through an EVM window scoped to the registry, so it can deliver approvals but never alter, replay or redirect them. The memory itself never leaves the encrypted vault.</p>
   </section>
 </main>
 <footer>
