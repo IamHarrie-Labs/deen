@@ -12,10 +12,12 @@
     "accounts": "node scripts/accounts.mjs",
     "setup": "node scripts/setup-chain.mjs",
     "deploy": "hardhat compile && node scripts/deploy.mjs",
-    "live": "node scripts/live-demo.mjs"
+    "live": "node scripts/live-demo.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@noble/post-quantum": "^0.7.1",
+    "@qorechain/qoreseal": "^0.1.0",
     "@qorechain/qoresign": "^0.2.0",
     "@qorechain/sdk": "^0.14.0",
     "viem": "^2.58.8"
