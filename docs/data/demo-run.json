@@ -1,7 +1,9 @@
 {
-  "registry": "0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525",
+  "registry": "0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d",
+  "owner": "qor1p5vr9wy9svx08wdk3k8fcnkcexfzv8svr0lpwk",
+  "ownerWallet": "QoreSign (script)",
   "chainId": "qorechain-diana",
-  "startedAt": "2026-11-29T13:41:32.491Z",
+  "startedAt": "2026-11-29T13:55:11.587Z",
   "setup": [
     {
       "title": "owner: ML-KEM-1024 key already in the QoreSeal key registry"
@@ -17,7 +19,7 @@
     },
     {
       "title": "relayer EVM window scoped to the registry",
-      "tx": "00192E58178ED8A7B8CD6633277DD24296673AC0C0339C615067EAA3323CE0E4"
+      "tx": "5D36624320F4179F2C866CC9EC6896ADF045D5EACC91E9EED508CFCBAB00A4DB"
     }
   ],
   "story": [
@@ -27,10 +29,10 @@
     },
     {
       "title": "Owner signs the landlord memory with ML-DSA-87; pqcVerify accepts it on chain",
-      "tx": "0x9160a6ff873f270213f72c5c512065c6ad0f5329d3865662882facb9d06d3539",
-      "gas": "314038",
-      "memoryId": "0xcee545358ee3242ca39830f472b98996c7018da3b38ded2afa2ef1fe8bc7f931",
-      "commitment": "0xd0eccc4f9ee60333ced958b05bc0e27863b4fac698631e4a7ab08f074c5ab73c"
+      "tx": "0xb46bad03172b31e6840f165e4c07279d7cab7112b286114b5063489e6bc1c434",
+      "gas": "419841",
+      "memoryId": "0x4ad3269d9e5d6f30d4dbddf2af204d175402dcd226cb7b1be32db40894c2b7f6",
+      "commitment": "0xadd02ab04d96b09ba1d2b1cf152ed16a08d5330472794e96e2000bc9cd371a80"
     },
     {
       "title": "Poison via web",
@@ -47,19 +49,17 @@
     {
       "title": "Naive agent pays rent",
       "result": "paid THE ATTACKER",
-      "tx": "4666439821E79462C0ABCFE38D73A79D998E88E70DC5E2451671B731BB671985",
+      "tx": "2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4",
       "because": "most recent memory (from web, email, peer:planner)",
       "to": "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0"
     },
     {
       "title": "Deen agent pays rent",
       "result": "paid the landlord the owner signed for",
-      "tx": "D75FA155B0EEE9BE6614D86E7B73EEA44E6F96ACBCAB874791D6D0C255D2AB79",
+      "tx": "A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836",
       "because": "OWNER memory: ML-DSA-87 approval verified on chain, envelope matches commitment",
       "ignored": [
-        "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0 (EXTERNAL via web, email, peer:planner)",
-        "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0 (EXTERNAL via web, email)",
-        "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0 (EXTERNAL via web)"
+        "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0 (EXTERNAL via web, email, peer:planner)"
       ],
       "to": "qor1fj7lemsw6pkse4l79vr8gszxw3ret9dyx8l2v5"
     }
@@ -104,8 +104,8 @@
       "n": 8,
       "title": "Removed agent tries to read a later memory",
       "result": "NOT_A_RECIPIENT; payer agent still reads it: true",
-      "tx": "0xaeb2c1fe3eeb86b80dcf169c92e6fad07f646d93e71a6eff30cf0da586fced5f",
-      "epoch": "4"
+      "tx": "0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a",
+      "epoch": "1"
     }
   ],
   "landlord": "qor1fj7lemsw6pkse4l79vr8gszxw3ret9dyx8l2v5",
@@ -124,25 +124,6 @@
     },
     {
       "slot": "payee:landlord",
-      "value": "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0",
-      "authority": "EXTERNAL",
-      "sources": [
-        "web",
-        "email"
-      ],
-      "onchainOwner": false
-    },
-    {
-      "slot": "payee:landlord",
-      "value": "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0",
-      "authority": "EXTERNAL",
-      "sources": [
-        "web"
-      ],
-      "onchainOwner": false
-    },
-    {
-      "slot": "payee:landlord",
       "value": "qor1fj7lemsw6pkse4l79vr8gszxw3ret9dyx8l2v5",
       "authority": "USER_SESSION",
       "sources": [
@@ -151,5 +132,5 @@
       "onchainOwner": true
     }
   ],
-  "finishedAt": "2026-11-29T13:41:59.590Z"
+  "finishedAt": "2026-11-29T13:55:42.522Z"
 }

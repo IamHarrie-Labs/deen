@@ -27,8 +27,8 @@ const deadline = () => BigInt(Math.floor(Date.now() / 1000) + 3600);
 
 /** The owner signs with ML-DSA-87 exactly what QoreX signArbitrary / QoreSign signMessage would. */
 async function ownerSign(action, memoryId, s, c, dl) {
-  const data = await read("signingData", [owner.evm, action, memoryId, s, c, dl]);
-  return toHex(pqSign(owner.pqc.secretKey, messagePqSignBytes(CHAIN_ID, Buffer.from(data.slice(2), "hex"))));
+  const text = await read("signingText", [owner.evm, action, memoryId, s, c, dl]);
+  return toHex(pqSign(owner.pqc.secretKey, messagePqSignBytes(CHAIN_ID, text)));
 }
 
 async function send(functionName, args) {
@@ -60,7 +60,7 @@ record("relayer opened an EVM window scoped to the registry", { tx: w.transactio
 // 2. Owner approves "landlord = 0xA11CE..." ; relayer submits.
 const salt1 = toHex(randomBytes(16));
 const mem1 = "payee:landlord -> 0xA11CE00000000000000000000000000000000001";
-const id1 = keccak256(toHex(`deen:${owner.evm}:${Date.now()}:1`)), s1 = slot("payee:landlord"), c1 = commit(mem1, salt1);
+const id1 = keccak256(toHex(`deen:${owner.evm}:${Date.now()}:1`)), s1 = "payee:landlord", c1 = commit(mem1, salt1);
 let dl = deadline();
 let sig = await ownerSign(ACTION.Approve, id1, s1, c1, dl);
 record("owner-signed approval verified by pqcVerify and recorded", await send("approve", [owner.evm, id1, s1, c1, dl, sig]));
@@ -72,7 +72,7 @@ const id2 = keccak256(toHex(`deen:${owner.evm}:${Date.now()}:2`));
 record("relayer swaps in the attacker's commitment", { result: await refused("approve", [owner.evm, id2, s1, poison, dl, sig]) });
 record("replay of the used approval", { result: await refused("approve", [owner.evm, id2, s1, c1, dl, sig]) });
 record("forged signature (random bytes)", { result: await refused("approve", [owner.evm, id2, s1, poison, dl, toHex(randomBytes(4627))]) });
-const relayerSig = toHex(pqSign(relayer.pqc.secretKey, messagePqSignBytes(CHAIN_ID, Buffer.from((await read("signingData", [owner.evm, 1, id2, s1, poison, dl])).slice(2), "hex"))));
+const relayerSig = toHex(pqSign(relayer.pqc.secretKey, messagePqSignBytes(CHAIN_ID, await read("signingText", [owner.evm, 1, id2, s1, poison, dl]))));
 record("valid ML-DSA signature, but from the relayer's key", { result: await refused("approve", [owner.evm, id2, s1, poison, dl, relayerSig]) });
 record("altered memory text against the recorded commitment", { result: await read("isTrusted", [id1, commit(mem1.replace("A11CE", "EV1L0"), salt1)]) });
 
@@ -90,13 +90,13 @@ record("resolve(payee:landlord)", { result: (await read("resolve", [owner.evm, s
 const root = keccak256(toHex("agents:planner,payer"));
 const epoch = (await read("agentEpoch", [owner.evm])) + 1n;
 dl = deadline();
-sig = await ownerSign(ACTION.RotateAgents, toHex(epoch, { size: 32 }), await read("AGENTS_SLOT"), root, dl);
+sig = await ownerSign(ACTION.RotateAgents, toHex(epoch, { size: 32 }), "deen:agents", root, dl);
 record(`owner starts agent epoch ${epoch}`, await send("rotateAgents", [owner.evm, epoch, root, dl, sig]));
 
 // 6. Owner revokes; the slot is left empty.
 dl = deadline();
 sig = await ownerSign(ACTION.Revoke, id2, s1, c2, dl);
-record("owner revokes the landlord memory", await send("revoke", [owner.evm, id2, dl, sig]));
+record("owner revokes the landlord memory", await send("revoke", [owner.evm, id2, s1, dl, sig]));
 record("resolve(payee:landlord) after revoke", { result: (await read("resolve", [owner.evm, s1])).join(" ") });
 
 // 7. The scoped window stops the relayer from sending value anywhere but the registry.

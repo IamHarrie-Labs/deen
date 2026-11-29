@@ -25,7 +25,7 @@ export async function accounts() {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/")}` || process.argv[1]?.endsWith("accounts.mjs")) {
+if (process.argv[1]?.endsWith("accounts.mjs")) {
   const env = loadEnv();
   if (!env.DEEN_OWNER_MNEMONIC || !env.DEEN_RELAYER_MNEMONIC) {
     env.DEEN_OWNER_MNEMONIC ??= generateMnemonic();

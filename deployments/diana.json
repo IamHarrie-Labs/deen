@@ -1,10 +1,10 @@
 {
   "network": "qorechain-diana",
   "evmChainId": 9800,
-  "DeenRegistry": "0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525",
-  "deployTx": "0xf74b4345b5b8e4620d62fb48597df008591b9d5af56a31af1c28c0a5cc16c3be",
-  "deployWindowTx": "0B38C2657588F8DFDB91057B51EFDBDB6C3069A2C80DE37B28631FF8DDAFE657",
-  "block": "10971352",
+  "DeenRegistry": "0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d",
+  "deployTx": "0x00ec786a442d136f94b8bd6e43ee99f221549c693914a68f60dd6052794e8ec7",
+  "deployWindowTx": "5F418F1A9FD714F2CD3817B93F0A5007B19ACD4496A5558B11E7ED5DAE0625C2",
+  "block": "10972613",
   "relayer": "qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6",
-  "deployedAt": "2026-11-29T13:24:09.586Z"
+  "deployedAt": "2026-11-29T13:54:59.969Z"
 }

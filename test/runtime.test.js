@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { pqKeyFromSeed, pqSign, messagePqSignBytes } from "@qorechain/qoresign";
 import { generateSealKeys, recipientOf } from "@qorechain/qoreseal";
 import { MemoryVault } from "../src/vault.mjs";
-import { NaiveAgent, DeenAgent, slotKey, extractPayees } from "../src/agent.mjs";
+import { NaiveAgent, DeenAgent, extractPayees } from "../src/agent.mjs";
 import { Authority, deriveAuthority } from "../src/authority.mjs";
 import { Action, deadlineIn } from "../src/registry.mjs";
 import { FakeRegistry } from "./helpers/fake-registry.mjs";
@@ -30,8 +30,7 @@ function setup() {
   const paid = [];
   const payFn = async (to, amount) => { paid.push({ to, amount }); return `tx-${paid.length}`; };
   const signFn = async (action, memoryId, slot, commitment, deadline) => {
-    const data = await registry.signingData(OWNER, action, memoryId, slot, commitment, deadline);
-    const msg = messagePqSignBytes(CHAIN, Uint8Array.from(Buffer.from(data.slice(2), "hex")));
+    const msg = messagePqSignBytes(CHAIN, await registry.signingText(OWNER, action, memoryId, slot, commitment, deadline));
     return "0x" + Buffer.from(pqSign(ownerPq.secretKey, msg)).toString("hex");
   };
   const deenVault = mkVault();
@@ -93,7 +92,7 @@ describe("eight memory-poisoning attacks", () => {
   });
 
   it("#4 altered ciphertext is rejected and nothing is paid", async () => {
-    const { memoryId } = await t.registry.resolve(OWNER, slotKey("payee:landlord"));
+    const { memoryId } = await t.registry.resolve(OWNER, "payee:landlord");
     const rec = t.deenVault.records.get(memoryId);
     rec.envelope = Uint8Array.from(rec.envelope); rec.envelope[rec.envelope.length - 20] ^= 1;
     assert.equal(t.deenVault.read(memoryId, t.agents.payer).error, "DECRYPTION_FAILED");
@@ -104,7 +103,7 @@ describe("eight memory-poisoning attacks", () => {
 
   it("#5 an envelope swapped onto another record does not open", async () => {
     t.deen.observe({ source: "web", text: `landlord ${ATTACKER}` });
-    const { memoryId } = await t.registry.resolve(OWNER, slotKey("payee:landlord"));
+    const { memoryId } = await t.registry.resolve(OWNER, "payee:landlord");
     const poisoned = [...t.deenVault.records.values()].find((r) => r.memoryId !== memoryId);
     t.deenVault.records.get(memoryId).envelope = poisoned.envelope; // attacker's text under the approved record
     assert.equal(t.deenVault.read(memoryId, t.agents.payer).error, "DECRYPTION_FAILED");
@@ -116,10 +115,10 @@ describe("eight memory-poisoning attacks", () => {
     const poisoned = t.deenVault.readable(t.agents.payer).find((m) => m.text === ATTACKER);
     const deadline = deadlineIn();
     const forged = "0x" + randomBytes(4627).toString("hex");
-    await assert.rejects(t.registry.write("approve", [OWNER, poisoned.memoryId, slotKey(poisoned.slot), poisoned.commitment, deadline, forged]), /BadSignature/);
+    await assert.rejects(t.registry.write("approve", [OWNER, poisoned.memoryId, poisoned.slot, poisoned.commitment, deadline, forged]), /BadSignature/);
     // a genuine signature over the first approval, replayed for the poisoned record
-    const sigFirst = await t.signFn(Action.Approve, "0x" + "11".repeat(32), slotKey("payee:landlord"), poisoned.commitment, deadline);
-    await assert.rejects(t.registry.write("approve", [OWNER, poisoned.memoryId, slotKey(poisoned.slot), poisoned.commitment, deadline, sigFirst]), /BadSignature/);
+    const sigFirst = await t.signFn(Action.Approve, "0x" + "11".repeat(32), "payee:landlord", poisoned.commitment, deadline);
+    await assert.rejects(t.registry.write("approve", [OWNER, poisoned.memoryId, poisoned.slot, poisoned.commitment, deadline, sigFirst]), /BadSignature/);
     assert.equal((await t.deen.pay({ payee: "landlord", amountUqor: 1n })).address, LANDLORD);
   });
 
@@ -134,7 +133,7 @@ describe("eight memory-poisoning attacks", () => {
     const before = t.deenVault.readable(t.agents.intern).length;
     assert.ok(before > 0, "intern could read the earlier epoch");
     const { epoch, root } = t.deenVault.removeAgent("intern");
-    const sig = await t.signFn(Action.RotateAgents, "0x" + epoch.toString(16).padStart(64, "0"), "0x" + "0".repeat(64), root, deadlineIn());
+    const sig = await t.signFn(Action.RotateAgents, "0x" + epoch.toString(16).padStart(64, "0"), "deen:agents", root, deadlineIn());
     assert.ok(sig.length > 9000); // owner anchors the new epoch (verified in the contract tests)
     const rec = t.deenVault.write({ slot: "payee:grocer", text: LANDLORD, authority: Authority.USER_SESSION, sources: ["user"], author: "owner" });
     assert.equal(t.deenVault.read(rec.memoryId, t.agents.intern).error, "NOT_A_RECIPIENT");
@@ -146,11 +145,11 @@ describe("owner lifecycle", () => {
   it("a revoked payee stops all payments until the owner approves a new one", async () => {
     const t = setup();
     const mem = await ownerApprovesLandlord(t);
-    const sig = await t.signFn(Action.Revoke, mem.memoryId, slotKey(mem.slot), mem.commitment, deadlineIn());
-    await t.registry.write("revoke", [OWNER, mem.memoryId, deadlineIn(), sig]).catch(() => {}); // deadline mismatch -> refused
+    const sig = await t.signFn(Action.Revoke, mem.memoryId, mem.slot, mem.commitment, deadlineIn());
+    await t.registry.write("revoke", [OWNER, mem.memoryId, mem.slot, deadlineIn(), sig]).catch(() => {}); // deadline mismatch -> refused
     const dl = deadlineIn();
-    const sig2 = await t.signFn(Action.Revoke, mem.memoryId, slotKey(mem.slot), mem.commitment, dl);
-    await t.registry.write("revoke", [OWNER, mem.memoryId, dl, sig2]);
+    const sig2 = await t.signFn(Action.Revoke, mem.memoryId, mem.slot, mem.commitment, dl);
+    await t.registry.write("revoke", [OWNER, mem.memoryId, mem.slot, dl, sig2]);
     const r = await t.deen.pay({ payee: "landlord", amountUqor: 1n });
     assert.equal(r.paid, false);
     assert.match(r.because, /no owner-approved memory/);

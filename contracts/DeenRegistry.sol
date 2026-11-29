@@ -20,11 +20,12 @@ interface IQorePQC {
 ///
 ///  * it reads the owner's key itself from the chain's key registry (pqcKeyStatus), and requires
 ///    the key to be ML-DSA-87 and proven by a proof of possession. Callers never supply a key;
-///  * it rebuilds the exact bytes a QoreSign / QoreX message signature covers,
-///    "qorechain-msg-v1|<chainId>|" || data, and checks them with the pqcVerify precompile;
-///  * the signed data binds domain, EVM chain id, this contract, owner, nonce, deadline, action and
-///    every field of the record, so a relayer can submit an approval but cannot alter, replay or
-///    redirect it;
+///  * the owner signs a short, human-readable approval text (see signingText) with QoreChain
+///    message signing v1, exactly as QoreX signArbitrary and QoreSign signMessage do. The wallet
+///    shows the owner every line. The contract rebuilds that text from the call's arguments and
+///    checks "qorechain-msg-v1|<chainId>|" || text with the pqcVerify precompile;
+///  * the text binds action, slot, memory id, commitment, owner, this contract, chain, nonce and
+///    expiry, so a relayer can submit an approval but cannot alter, replay or redirect it;
 ///  * it stores only a salted commitment (SHA3-256 of the memory plus salt), never the memory.
 ///    The memory itself stays encrypted off chain with QoreSeal (ML-KEM-1024).
 ///
@@ -33,7 +34,7 @@ contract DeenRegistry {
     IQorePQC internal constant PQC_VERIFY = IQorePQC(0x0000000000000000000000000000000000000a01);
     IQorePQC internal constant PQC_STATUS = IQorePQC(0x0000000000000000000000000000000000000a02);
     uint8 public constant ML_DSA_87 = 1;
-    string public constant DOMAIN = "DEEN-v1";
+    string public constant AGENTS_SLOT_NAME = "deen:agents";
     bytes32 public constant AGENTS_SLOT = keccak256("deen:agents");
 
     enum Action {
@@ -47,7 +48,7 @@ contract DeenRegistry {
         address owner;
         uint64 approvedAt;
         uint64 revokedAt;
-        bytes32 slot; // what the memory is about, e.g. keccak256("payee:landlord")
+        bytes32 slot; // keccak256 of the slot name, e.g. keccak256("payee:landlord")
         bytes32 commitment; // SHA3-256(memory || salt)
         bytes32 supersededBy;
     }
@@ -58,13 +59,13 @@ contract DeenRegistry {
 
     mapping(address => uint256) public nonces;
     mapping(bytes32 => Memory) public memories;
-    /// @notice owner => slot => the memory currently approved for that slot.
+    /// @notice owner => slot key => the memory currently approved for that slot.
     mapping(address => mapping(bytes32 => bytes32)) public current;
     /// @notice owner => current agent epoch and the hash of the agent set allowed to read it.
     mapping(address => uint64) public agentEpoch;
     mapping(address => bytes32) public agentSetRoot;
 
-    event Approved(address indexed owner, bytes32 indexed memoryId, bytes32 indexed slot, bytes32 commitment, bytes32 supersedes);
+    event Approved(address indexed owner, bytes32 indexed memoryId, bytes32 indexed slot, string slotName, bytes32 commitment, bytes32 supersedes);
     event Revoked(address indexed owner, bytes32 indexed memoryId, bytes32 indexed slot);
     event AgentsRotated(address indexed owner, uint64 epoch, bytes32 agentSetRoot);
 
@@ -87,26 +88,34 @@ contract DeenRegistry {
     // ------------------------------------------------------------------ writes
 
     /// @notice Record an owner-approved memory. If the slot already holds one, it is superseded.
-    function approve(address owner, bytes32 memoryId, bytes32 slot, bytes32 commitment, uint256 deadline, bytes calldata signature)
-        external
-    {
-        if (memoryId == 0 || slot == 0 || commitment == 0 || slot == AGENTS_SLOT) revert InvalidRecord();
+    function approve(
+        address owner,
+        bytes32 memoryId,
+        string calldata slotName,
+        bytes32 commitment,
+        uint256 deadline,
+        bytes calldata signature
+    ) external {
+        bytes32 slot = keccak256(bytes(slotName));
+        if (memoryId == 0 || bytes(slotName).length == 0 || commitment == 0 || slot == AGENTS_SLOT) revert InvalidRecord();
+        if (!_printable(slotName)) revert InvalidRecord();
         if (memories[memoryId].owner != address(0)) revert MemoryExists();
-        _authorize(owner, Action.Approve, memoryId, slot, commitment, deadline, signature);
+        _authorize(owner, Action.Approve, memoryId, slotName, commitment, deadline, signature);
 
         bytes32 prev = current[owner][slot];
         if (prev != 0) memories[prev].supersededBy = memoryId;
         memories[memoryId] = Memory(owner, uint64(block.timestamp), 0, slot, commitment, 0);
         current[owner][slot] = memoryId;
-        emit Approved(owner, memoryId, slot, commitment, prev);
+        emit Approved(owner, memoryId, slot, slotName, commitment, prev);
     }
 
     /// @notice Withdraw approval. The slot is left empty: an older memory is never silently restored.
-    function revoke(address owner, bytes32 memoryId, uint256 deadline, bytes calldata signature) external {
+    function revoke(address owner, bytes32 memoryId, string calldata slotName, uint256 deadline, bytes calldata signature) external {
         Memory storage m = memories[memoryId];
         if (m.owner == address(0) || m.owner != owner) revert UnknownMemory();
+        if (keccak256(bytes(slotName)) != m.slot) revert InvalidRecord();
         if (m.revokedAt != 0) revert AlreadyRevoked();
-        _authorize(owner, Action.Revoke, memoryId, m.slot, m.commitment, deadline, signature);
+        _authorize(owner, Action.Revoke, memoryId, slotName, m.commitment, deadline, signature);
 
         m.revokedAt = uint64(block.timestamp);
         if (current[owner][m.slot] == memoryId) delete current[owner][m.slot];
@@ -116,7 +125,7 @@ contract DeenRegistry {
     /// @notice Start a new agent epoch. Agents left out of the set cannot open memories sealed for it.
     function rotateAgents(address owner, uint64 epoch, bytes32 setRoot, uint256 deadline, bytes calldata signature) external {
         if (epoch != agentEpoch[owner] + 1 || setRoot == 0) revert BadEpoch();
-        _authorize(owner, Action.RotateAgents, bytes32(uint256(epoch)), AGENTS_SLOT, setRoot, deadline, signature);
+        _authorize(owner, Action.RotateAgents, bytes32(uint256(epoch)), AGENTS_SLOT_NAME, setRoot, deadline, signature);
         agentEpoch[owner] = epoch;
         agentSetRoot[owner] = setRoot;
         emit AgentsRotated(owner, epoch, setRoot);
@@ -131,19 +140,38 @@ contract DeenRegistry {
     }
 
     /// @notice The memory currently approved for an owner's slot (zero if none).
-    function resolve(address owner, bytes32 slot) external view returns (bytes32 memoryId, bytes32 commitment) {
-        memoryId = current[owner][slot];
+    function resolve(address owner, string calldata slotName) external view returns (bytes32 memoryId, bytes32 commitment) {
+        memoryId = current[owner][keccak256(bytes(slotName))];
         commitment = memories[memoryId].commitment;
     }
 
-    /// @notice The data an owner signs (pass it to QoreX signArbitrary / QoreSign signMessage as-is).
-    function signingData(address owner, Action action, bytes32 memoryId, bytes32 slot, bytes32 commitment, uint256 deadline)
-        public
-        view
-        returns (bytes memory)
-    {
-        return abi.encode(
-            DOMAIN, block.chainid, address(this), owner, nonces[owner], deadline, uint8(action), memoryId, slot, commitment
+    /// @notice The exact text the owner signs (pass it to QoreX signArbitrary / QoreSign signMessage).
+    ///         Lowercase hex, "\n" line ends, no trailing newline. Example:
+    ///
+    ///         Deen approval
+    ///         action: approve
+    ///         slot: payee:landlord
+    ///         memory: 0x...
+    ///         commitment: 0x...
+    ///         owner: 0x...
+    ///         registry: 0x...
+    ///         chain: 9800
+    ///         nonce: 0
+    ///         expires: 1764432000
+    function signingText(
+        address owner,
+        Action action,
+        bytes32 memoryId,
+        string memory slotName,
+        bytes32 commitment,
+        uint256 deadline
+    ) public view returns (string memory) {
+        string memory a = action == Action.Approve ? "approve" : action == Action.Revoke ? "revoke" : "rotate-agents";
+        return string.concat(
+            string.concat("Deen approval\naction: ", a, "\nslot: ", slotName, "\nmemory: ", _hex(abi.encodePacked(memoryId))),
+            string.concat("\ncommitment: ", _hex(abi.encodePacked(commitment)), "\nowner: ", _hex(abi.encodePacked(owner))),
+            string.concat("\nregistry: ", _hex(abi.encodePacked(address(this))), "\nchain: ", _dec(block.chainid)),
+            string.concat("\nnonce: ", _dec(nonces[owner]), "\nexpires: ", _dec(deadline))
         );
     }
 
@@ -153,7 +181,7 @@ contract DeenRegistry {
         address owner,
         Action action,
         bytes32 memoryId,
-        bytes32 slot,
+        string memory slotName,
         bytes32 commitment,
         uint256 deadline,
         bytes calldata signature
@@ -164,10 +192,42 @@ contract DeenRegistry {
         if (algorithmId != ML_DSA_87) revert WrongAlgorithm(algorithmId);
         if (!possessionProven) revert PossessionNotProven();
 
-        bytes memory message = bytes.concat(pqPrefix, signingData(owner, action, memoryId, slot, commitment, deadline));
+        bytes memory message = bytes.concat(pqPrefix, bytes(signingText(owner, action, memoryId, slotName, commitment, deadline)));
         if (!PQC_VERIFY.pqcVerify(pubkey, signature, message)) revert BadSignature();
         unchecked {
             nonces[owner]++;
         }
+    }
+
+    /// @dev Slot names appear in the text the owner reads: printable ASCII only, at most 64 bytes,
+    ///      so no newline can forge an extra line.
+    function _printable(string calldata s) internal pure returns (bool) {
+        bytes calldata b = bytes(s);
+        if (b.length > 64) return false;
+        for (uint256 i; i < b.length; ++i) {
+            if (b[i] < 0x21 || b[i] > 0x7e) return false;
+        }
+        return true;
+    }
+
+    function _hex(bytes memory data) internal pure returns (string memory) {
+        bytes16 digits = "0123456789abcdef";
+        bytes memory out = new bytes(2 + data.length * 2);
+        out[0] = "0";
+        out[1] = "x";
+        for (uint256 i; i < data.length; ++i) {
+            out[2 + i * 2] = digits[uint8(data[i]) >> 4];
+            out[3 + i * 2] = digits[uint8(data[i]) & 0x0f];
+        }
+        return string(out);
+    }
+
+    function _dec(uint256 v) internal pure returns (string memory) {
+        if (v == 0) return "0";
+        uint256 len;
+        for (uint256 t = v; t != 0; t /= 10) ++len;
+        bytes memory out = new bytes(len);
+        for (; v != 0; v /= 10) out[--len] = bytes1(uint8(48 + (v % 10)));
+        return string(out);
     }
 }

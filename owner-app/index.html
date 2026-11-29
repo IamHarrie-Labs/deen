@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deen: owner approval</title>
+<style>
+:root{--bg:#0b0d12;--panel:#12151c;--line:#232835;--fg:#e8eaf0;--mut:#8b93a7;--good:#3ddc97;--bad:#ff5d5d;--acc:#9aa8ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 70% 0%,#1a2350 0%,#0b0d12 60%);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;padding:32px}
+.card{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
+.brand{font-weight:800;font-size:26px}.brand span{color:var(--mut);font-weight:500;font-size:15px;margin-left:8px}
+h2{font-size:21px;margin:22px 0 6px}
+.what{color:#c7ccd8;margin:0 0 14px}
+.memory{background:#0e1118;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.memory .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.memory .v{font-family:Consolas,monospace;font-size:15px;word-break:break-all;margin-top:2px}
+pre{background:#0e1118;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;white-space:pre-wrap;word-break:break-all;color:#c7ccd8;margin:0 0 16px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;background:var(--acc);color:#0b0d12;cursor:pointer;width:100%}
+button:disabled{opacity:.5;cursor:default}
+.status{margin-top:14px;font-size:14px;min-height:22px}
+.ok{color:var(--good)}.err{color:var(--bad)}
+.mut{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">Deen <span>owner approval · QoreX</span></div>
+  <div id="body"><h2>Waiting for your agent…</h2><p class="what">When an agent wants a memory you must sign, it appears here.</p></div>
+  <div class="status" id="status"></div>
+  <p class="mut" id="who"></p>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let current = null, busy = false;
+
+async function poll() {
+  if (busy) return;
+  const r = await fetch("/api/request").then((x) => x.json()).catch(() => null);
+  if (!r) return;
+  $("who").textContent = `Owner: ${r.owner} on ${r.chainId}`;
+  if (r.id === current?.id) return;
+  current = r;
+  if (!r.id) { $("body").innerHTML = `<h2>Nothing to approve</h2><p class="what">Your agents are working. Anything that needs your signature will show up here.</p>`; return; }
+  $("status").textContent = "";
+  $("body").innerHTML = `
+    <h2>${esc(r.title)}</h2>
+    <p class="what">Your agent wants to treat this as a fact <b>you</b> confirmed. Only signed memories can decide who gets paid.</p>
+    ${r.preview ? `<div class="memory"><div class="k">${esc(r.slotName)}</div><div class="v">${esc(r.preview)}</div></div>` : ""}
+    <div class="mut" style="margin-bottom:6px">QoreX will show you exactly this text and sign it with your ML-DSA-87 key:</div>
+    <pre>${esc(r.text)}</pre>
+    <button id="sign">Sign with QoreX</button>`;
+  $("sign").onclick = () => sign(r);
+}
+
+async function sign(r) {
+  const q = window.qorex?.native;
+  if (typeof q?.signArbitrary !== "function") { $("status").innerHTML = `<span class="err">QoreX was not found in this browser. Install it and switch it to Testnet.</span>`; return; }
+  busy = true; $("sign").disabled = true; $("status").textContent = "Waiting for QoreX…";
+  try {
+    await q.enable(r.chainId);
+    const key = await q.getKey(r.chainId);
+    if (key.bech32Address !== r.owner) throw new Error(`QoreX is on ${key.bech32Address}; switch to the owner account ${r.owner}`);
+    const signature = await q.signArbitrary(r.chainId, key.bech32Address, r.text);
+    $("status").textContent = "Signed. Checking it against your key on chain…";
+    const res = await fetch("/api/signature", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: r.id, signer: key.bech32Address, signature }) }).then((x) => x.json());
+    if (!res.ok) throw new Error(res.error);
+    $("status").innerHTML = `<span class="ok">Signed with ML-DSA-87. Your agent is submitting it to DeenRegistry, where pqcVerify checks it on chain.</span>`;
+  } catch (e) {
+    $("status").innerHTML = `<span class="err">${esc(e.message || e)}</span>`;
+    $("sign").disabled = false;
+  } finally { busy = false; }
+}
+setInterval(poll, 1000); poll();
+</script>
+</body>
+</html>

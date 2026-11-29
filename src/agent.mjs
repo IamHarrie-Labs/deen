@@ -9,10 +9,7 @@
 //                current approved memory, the agent opens its envelope, checks the plaintext
 //                against the on-chain commitment and that it is neither revoked nor superseded.
 //                Anything else (however often repeated, whoever agrees) cannot move money.
-import { keccak256, toHex } from "viem";
 import { Authority, AUTHORITY_NAME, authorityOfSource, isSensitive, corroborate } from "./authority.mjs";
-
-export const slotKey = (slot) => keccak256(toHex(slot));
 
 /** Pull payee claims out of free text: "<name> ... qor1..." -> payee:<name>. */
 export function extractPayees(text) {
@@ -67,7 +64,7 @@ export class DeenAgent extends BaseAgent {
 
   async resolvePayee(slot) {
     if (!isSensitive(slot)) throw new Error(`${slot} is not a sensitive slot`);
-    const onchain = await this.registry.resolve(this.ownerEvm, slotKey(slot));
+    const onchain = await this.registry.resolve(this.ownerEvm, slot);
     // newest record per value carries every source seen so far
     const seen = new Set();
     const shadow = this.vault.readable(this.keys).filter((m) => m.slot === slot && m.memoryId !== onchain?.memoryId && !seen.has(m.text) && seen.add(m.text));
@@ -85,7 +82,7 @@ export class DeenAgent extends BaseAgent {
   static async approve({ registry, signFn, ownerEvm, memory }) {
     const { deadlineIn, Action } = await import("./registry.mjs");
     const deadline = deadlineIn();
-    const signature = await signFn(Action.Approve, memory.memoryId, slotKey(memory.slot), memory.commitment, deadline);
-    return registry.write("approve", [ownerEvm, memory.memoryId, slotKey(memory.slot), memory.commitment, deadline, signature]);
+    const signature = await signFn(Action.Approve, memory.memoryId, memory.slot, memory.commitment, deadline);
+    return registry.write("approve", [ownerEvm, memory.memoryId, memory.slot, memory.commitment, deadline, signature]);
   }
 }

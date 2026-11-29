@@ -1,18 +1,18 @@
 {
-  "registry": "0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525",
+  "registry": "0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d",
   "owner": "qor1p5vr9wy9svx08wdk3k8fcnkcexfzv8svr0lpwk",
   "relayer": "qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6",
-  "ranAt": "2026-11-29T13:26:04.171Z",
+  "ranAt": "2026-11-29T13:56:18.398Z",
   "steps": [
     {
       "step": "relayer opened an EVM window scoped to the registry",
-      "tx": "DEEA21F1A8BEB2F7BB12CEFDECB62BE47C53F1CB0ABB5D62A319F613736020F7"
+      "tx": "13582B5D9B0FAF366C7C271016A4C9AE520794F49047B70C960FE81F85B7FD9B"
     },
     {
       "step": "owner-signed approval verified by pqcVerify and recorded",
-      "tx": "0xe2a2796ba40f6313d2a7b8f98cde44615dc66f7cff7b6380a9164408215a3feb",
-      "gasUsed": "308850",
-      "gasEstimated": "308850"
+      "tx": "0xdedcfa42c3fa985def70e86c44f808cd0fc3a7f78474ebb715528977a46e3fa0",
+      "gasUsed": "408535",
+      "gasEstimated": "408535"
     },
     {
       "step": "isTrusted(landlord memory)",
@@ -40,9 +40,9 @@
     },
     {
       "step": "owner approves a new landlord address (supersedes)",
-      "tx": "0x2b19cdca6944cdf8c5d42c860e0ed65dff5da51afcfbec3a9c99a6f504cb9f07",
-      "gasUsed": "314062",
-      "gasEstimated": "314062"
+      "tx": "0xf55a0dfca999703eac9975c9eed9c25b692f26182cb7d5180de68a0d54cef147",
+      "gasUsed": "408655",
+      "gasEstimated": "408655"
     },
     {
       "step": "isTrusted(old landlord memory)",
@@ -50,19 +50,19 @@
     },
     {
       "step": "resolve(payee:landlord)",
-      "result": "0xc05b4042274fe23dca782cbdd3c57ad69acf5320fc927b8860efef737bc1e7b2 0x4d1a99b39017b2f95d372fa41e6667e7a89090ffeb6ae75842f951f6c8abee0c"
+      "result": "0xa405834c2a0f856afa5a22d428136daa5500ce84d12d8eb59ebd48338450d2b2 0xe273be32f2e9f665eaf8a13b67e4d24abc6901b3566cbb20cb9416708a134de4"
     },
     {
       "step": "owner starts agent epoch 2",
-      "tx": "0x6146c38a54c2f3c3976da87a886056e91ae91a78876492f5cd41730fe18520d8",
-      "gasUsed": "220691",
-      "gasEstimated": "220691"
+      "tx": "0xa67586b5bf2a2c214bc652b169175b1dffdbd83b77184dd9be52663a5f9be621",
+      "gasUsed": "312915",
+      "gasEstimated": "312915"
     },
     {
       "step": "owner revokes the landlord memory",
-      "tx": "0xad1bcc8e12339e0f42aa4d49e9735ceb6035865c4544325146f0440a9abf16e0",
-      "gasUsed": "242940",
-      "gasEstimated": "247740"
+      "tx": "0xb8aaf0f0bca69444fa70b9c5b6d8d91fc573609ed90cb1d5321e318bd049865f",
+      "gasUsed": "333165",
+      "gasEstimated": "337965"
     },
     {
       "step": "resolve(payee:landlord) after revoke",
@@ -74,7 +74,7 @@
     },
     {
       "step": "relayer window now",
-      "result": "{\"found\":true,\"live\":true,\"openedHeight\":\"10971418\",\"expiryHeight\":\"10972618\",\"maxTxs\":\"8\",\"usedTxs\":\"4\",\"maxValue\":\"2000000\",\"usedValue\":\"320038\",\"remainingBlocks\":\"1187\",\"remainingTxs\":\"4\",\"remainingValue\":\"1679962\",\"nativeOnly\":false,\"allowedTargets\":[\"0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525\"]}"
+      "result": "{\"found\":true,\"live\":true,\"openedHeight\":\"10972653\",\"expiryHeight\":\"10973853\",\"maxTxs\":\"8\",\"usedTxs\":\"4\",\"maxValue\":\"2000000\",\"usedValue\":\"430514\",\"remainingBlocks\":\"1186\",\"remainingTxs\":\"4\",\"remainingValue\":\"1569486\",\"nativeOnly\":false,\"allowedTargets\":[\"0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d\"]}"
     }
   ]
 }
