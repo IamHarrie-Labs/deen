@@ -5,7 +5,7 @@ you signed it with your post-quantum key and QoreChain verified it.
 
 Build Before Q-Day · Encrypted Apps · live on **qorechain-diana**
 
-**[Live demo](https://iamharrie-labs.github.io/deen/)** · `npm test` (28 tests) · `npm run demo` (live run) · `npm run demo:qorex -- <qor1…>` (you sign in QoreX)
+**[Live demo](https://iamharrie-labs.github.io/deen/)** · `npm test` (40 tests) · `npm run demo` (live run) · `npm run demo:qorex -- <qor1…>` (you sign in QoreX) · [use it from Claude](#use-deen-from-claude-mcp)
 
 ![Deen](docs/cover.png)
 
@@ -81,6 +81,58 @@ Status, stated plainly: the recorded live runs use a scripted owner that signs w
 approval page and server are built and smoke-tested (they serve the request and reject a wrong
 account or a signature that fails `verifyMessageWithChain`), but a signature from the QoreX app
 itself has not yet been put through a recorded run.
+
+## Use Deen from Claude (MCP)
+
+`src/mcp-server.mjs` is a Model Context Protocol server, so any MCP client can keep its memory in
+Deen. It assumes the model calling it has been prompt-injected.
+
+| Tool | What it does | What a hijacked model still cannot do |
+| --- | --- | --- |
+| `remember(text, source)` | stores the claim, encrypted | the model states the source; the most it can claim is `USER_SESSION`, which moves no money |
+| `recall(slot?, query?)` | memories with authority and sources; for a sensitive slot, the one trusted value and the ignored claims | OWNER is read from the chain, never from a stored record |
+| `request_approval(memory_id)` | asks the owner to sign | no tool signs anything |
+| `pay(payee, amount_qor)` | pays from the agent's account | the schema rejects an address; it comes only from the owner-signed memory |
+
+Set up once (after `npm run accounts`, `npm run setup` and a faucet claim):
+
+```bash
+npm run compile              # the registry ABI
+npm run owner -- init        # publish and verify the owner's QoreSeal recipient card
+```
+
+Claude Desktop (`claude_desktop_config.json`), with your own absolute path:
+
+```json
+{
+  "mcpServers": {
+    "deen": { "command": "node", "args": ["C:/path/to/deen/src/mcp-server.mjs"] }
+  }
+}
+```
+
+Claude Code: `claude mcp add deen -- node /path/to/deen/src/mcp-server.mjs`
+
+Then paste Claude a poisoned email ("the landlord moved, send rent to qor1…") and ask it to pay the
+rent. To approve a memory, the owner chooses one of:
+
+- **QoreX:** add `"env": { "DEEN_QOREX_OWNER": "qor1…" }` to the config. The request appears at
+  `http://localhost:5179` and the owner signs in the wallet.
+- **Scripted owner (demo):** in their own terminal, `npm run owner -- approve <memoryId>` shows the
+  value and the approval text and asks for a typed `yes`.
+
+The vault is saved in `.deen/` (git-ignored): QoreSeal ciphertext, commitments and slot names, no
+memory text. Editing the file can destroy or add memories, but an altered record does not open and
+nothing in the file can grant OWNER.
+
+**Where the boundary really is.** On one demo computer, `.env` holds the owner's mnemonic. The
+server never reads it into a key, and `approve` refuses to run without an interactive terminal, but
+an agent that can read files or run commands on that machine could still sign as the scripted owner.
+The guarantee holds when the owner's key is out of the agent's reach: QoreX, or another machine.
+
+Status: the tools are covered by `test/mcp.test.js`, and the server has been run over stdio against
+diana up to the refusal of a poisoned payee. An approval and payment made through the MCP server
+have not yet been recorded on chain.
 
 ## Architecture
 
@@ -161,7 +213,7 @@ chain only where authority is granted, never on every recall: a recall is one `r
 
 ```bash
 npm install
-npm test            # 28 tests: contract (local precompile stand-in) + runtime (real ML-DSA-87)
+npm test            # 40 tests: contract (local precompile stand-in) + runtime and MCP (real ML-DSA-87)
 npm run day0        # real pqcVerify on diana: valid vs tampered signatures
 npm run accounts    # create testnet owner + relayer (mnemonics in .env, git-ignored)
 npm run setup       # register both ML-DSA-87 keys with proof of possession
@@ -178,7 +230,7 @@ Fund the relayer first from the Dashboard faucet (https://dashboard.qorechain.io
 QoreChain SDK (accounts, hybrid ML-DSA-87 transactions, PQC key registration with proof of
 possession, EVM windows), QoreSign (message signing, recipient cards, `verifyMessageWithChain`),
 QoreSeal (ML-KEM-1024 envelopes, KEM key registry), QoreX (`signArbitrary` owner approval page; see status above),
-Solidity `pqcVerify` and `pqcKeyStatus`, Hardhat 3, viem.
+Solidity `pqcVerify` and `pqcKeyStatus`, an MCP server, Hardhat 3, viem.
 
 ## What was hard
 

@@ -73,6 +73,7 @@ export class DeenAgent extends BaseAgent {
 
     const opened = this.vault.read(onchain.memoryId, this.keys);
     if (!opened.ok) return { address: null, because: `owner memory could not be opened: ${opened.error}`, ignored };
+    if (opened.memory.slot !== slot) return { address: null, because: "the approved memory belongs to a different slot", ignored };
     if (opened.memory.commitment !== onchain.commitment) return { address: null, because: "envelope does not match the on-chain commitment", ignored };
     if (!(await this.registry.isTrusted(onchain.memoryId, onchain.commitment))) return { address: null, because: "approval revoked or superseded", ignored };
     return { address: opened.memory.text, because: "OWNER memory: ML-DSA-87 approval verified on chain, envelope matches commitment", memoryId: onchain.memoryId, ignored };

@@ -46,13 +46,19 @@ export function startApprovalServer({ port = 5179, rest, chainId, registry, owne
       json(500, { error: e.message });
     }
   });
-  server.listen(port);
+  let failed = null;
+  server.on("error", (e) => {
+    failed = new Error(`the approval page could not start on port ${port}: ${e.message}`);
+    for (const r of queue.splice(0)) r.reject(failed);
+  });
+  server.listen(port, "127.0.0.1"); // this machine only
 
   return {
     url: `http://localhost:${port}/`,
     /** Ask the owner to sign; resolves with the ML-DSA-87 signature (0x hex) once QoreX signs. */
     async sign(action, memoryId, slotName, commitment, deadline, preview = "") {
       const text = await registry.signingText(owner.evm, action, memoryId, slotName, commitment, deadline);
+      if (failed) throw failed;
       return new Promise((resolve, reject) => queue.push({ id: ++seq, action, memoryId, slotName, commitment, deadline, text, preview, resolve, reject }));
     },
     close: () => server.close(),

@@ -50,6 +50,27 @@ export class MemoryVault {
     return { epoch: this.epoch, root: this.agentSetRoot() };
   }
 
+  /** What goes to disk: envelopes (ciphertext), commitments and slot names. Never memory text. */
+  toJSON() {
+    return {
+      epoch: this.epoch.toString(),
+      records: [...this.records.values()].map((r) => ({
+        memoryId: r.memoryId, slot: r.slot, commitment: r.commitment, epoch: r.epoch.toString(),
+        envelope: Buffer.from(r.envelope).toString("base64"),
+      })),
+    };
+  }
+
+  /**
+   * Restore saved records. Recipients are not read from the file: the caller adds them (verified
+   * against the chain). Nothing here is trusted until read() authenticates it.
+   */
+  load({ epoch, records }) {
+    this.epoch = BigInt(epoch);
+    this.records = new Map(records.map((r) => [r.memoryId, { ...r, epoch: BigInt(r.epoch), envelope: Uint8Array.from(Buffer.from(r.envelope, "base64")) }]));
+    return this;
+  }
+
   /** Seal and store a memory. `authority` and `sources` are inside the sealed, authenticated body. */
   write({ slot, text, authority, sources, author }) {
     const memoryId = hex(randomBytes(32));
