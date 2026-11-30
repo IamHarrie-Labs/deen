@@ -1,0 +1,251 @@
+<!doctype html>
+<!-- Source for the hand-drawn README images. Render with: npm run diagrams -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+<style>html,body{margin:0;background:#fbfaf6}svg{display:block}</style>
+</head><body><svg id="s" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const INK = "#1f1f24", GREEN = "#138a44", RED = "#cc3b3b", GREY = "#77777d", PAPER = "#fbfaf6";
+const FILL = { green: "#d7f0de", red: "#f8dada", amber: "#fbecc6", blue: "#dce7fa", grey: "#ececea" };
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("s");
+const rc = rough.svg(svg);
+let seed = 7;
+
+function size(w, h) {
+  svg.setAttribute("width", w); svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const bg = document.createElementNS(NS, "rect");
+  bg.setAttribute("width", w); bg.setAttribute("height", h); bg.setAttribute("fill", PAPER);
+  svg.appendChild(bg);
+}
+const opt = (o = {}) => Object.assign({ seed: seed++, roughness: 1.2, bowing: 1.1, stroke: INK, strokeWidth: 2, fillStyle: "solid" }, o);
+
+function box(x, y, w, h, o = {}) {
+  svg.appendChild(rc.rectangle(x, y, w, h, opt({
+    stroke: o.color || INK, strokeWidth: o.sw || 2,
+    fill: o.fill ? (FILL[o.fill] || o.fill) : undefined,
+    fillStyle: o.hachure ? "hachure" : "solid", hachureGap: 8,
+    strokeLineDash: o.dashed ? [10, 8] : undefined,
+  })));
+}
+function t(x, y, s, o = {}) {
+  const { size = 22, font = "hand", color = INK, anchor = "start", weight = 400, lh = 1.3 } = o;
+  const fam = { hand: "'Architects Daughter', cursive", title: "'Kalam', cursive", mono: "'JetBrains Mono', monospace" }[font];
+  const el = document.createElementNS(NS, "text");
+  Object.entries({ x, y, "font-family": fam, "font-size": size, fill: color, "text-anchor": anchor, "font-weight": weight })
+    .forEach(([k, v]) => el.setAttribute(k, v));
+  el.style.whiteSpace = "pre";
+  String(s).split("\n").forEach((line, i) => {
+    const sp = document.createElementNS(NS, "tspan");
+    sp.setAttribute("x", x); sp.setAttribute("dy", i ? size * lh : 0); sp.textContent = line;
+    el.appendChild(sp);
+  });
+  svg.appendChild(el);
+  return el;
+}
+// text with a paper patch behind it, for labels sitting on lines
+function lbl(x, y, s, o = {}) {
+  const el = t(x, y, s, Object.assign({ anchor: "middle", size: 17, color: "#3a3a40" }, o));
+  const b = el.getBBox();
+  const r = document.createElementNS(NS, "rect");
+  Object.entries({ x: b.x - 6, y: b.y - 3, width: b.width + 12, height: b.height + 6, fill: PAPER }).forEach(([k, v]) => r.setAttribute(k, v));
+  svg.insertBefore(r, el);
+  return el;
+}
+// a box with a bold title and an optional body, both centred
+function card(x, y, w, h, title, body = "", o = {}) {
+  box(x, y, w, h, o);
+  const ts = o.ts || 26, bs = o.bs || 18;
+  const n = body ? body.split("\n").length : 0;
+  const total = ts + (n ? 10 + (n - 1) * bs * 1.3 + bs : 0);
+  const top = y + (h - total) / 2 + ts * 0.8;
+  t(x + w / 2, top, title, { size: ts, font: "title", weight: 700, anchor: "middle", color: o.tcolor || INK });
+  if (body) t(x + w / 2, top + 10 + bs * 1.1, body, { size: bs, anchor: "middle", font: o.bfont || "hand", color: o.bcolor || "#3a3a40" });
+}
+function head(a, b, color, sw) {
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 16, sp = 0.42;
+  svg.appendChild(rc.linearPath([[b[0] - L * Math.cos(ang - sp), b[1] - L * Math.sin(ang - sp)], b,
+    [b[0] - L * Math.cos(ang + sp), b[1] - L * Math.sin(ang + sp)]], opt({ stroke: color, strokeWidth: sw, roughness: 0.7 })));
+}
+function arrow(pts, o = {}) {
+  const color = o.color || INK, sw = o.sw || 2.2;
+  const op = opt({ stroke: color, strokeWidth: sw, strokeLineDash: o.dashed ? [9, 7] : undefined });
+  svg.appendChild(o.curve ? rc.curve(pts, op) : rc.linearPath(pts, op));
+  head(pts[pts.length - 2], pts[pts.length - 1], color, sw);
+  if (o.both) head(pts[1], pts[0], color, sw);
+}
+function cross(x, y, s = 22, color = RED) {
+  svg.appendChild(rc.line(x - s, y - s, x + s, y + s, opt({ stroke: color, strokeWidth: 4 })));
+  svg.appendChild(rc.line(x + s, y - s, x - s, y + s, opt({ stroke: color, strokeWidth: 4 })));
+}
+function tick(x, y, s = 22, color = GREEN) {
+  svg.appendChild(rc.linearPath([[x - s, y], [x - s / 3, y + s * 0.7], [x + s, y - s * 0.8]], opt({ stroke: color, strokeWidth: 4.5 })));
+}
+function chip(x, y, s, color = INK) {
+  const el = t(x + 14, y + 27, s, { font: "mono", size: 17, color });
+  const b = el.getBBox();
+  box(x, y, b.width + 28, 40, { color, sw: 1.6 });
+  svg.appendChild(el);
+  return x + b.width + 28;
+}
+function title(s, sub) {
+  t(60, 72, s, { font: "title", weight: 700, size: 44 });
+  if (sub) t(62, 108, sub, { size: 21, color: GREY });
+}
+
+const D = {};
+
+D.cover = () => {
+  size(1280, 640);
+  t(80, 96, "BUILD BEFORE Q-DAY  ·  ENCRYPTED APPS", { font: "mono", size: 16, color: GREY });
+  t(74, 222, "Deen", { font: "title", weight: 700, size: 128 });
+  svg.appendChild(rc.curve([[82, 246], [180, 238], [290, 248], [352, 240]], opt({ stroke: GREEN, strokeWidth: 6, roughness: 1.6 })));
+  t(80, 312, "Your AI agent answers\nonly to you.", { font: "title", weight: 700, size: 42, lh: 1.15 });
+  t(82, 430, "A memory that moves money counts only when\nthe owner signs it with a post-quantum key\nand QoreChain verifies the signature.", { size: 22, color: "#3a3a40" });
+  let x = 80;
+  for (const c of ["ML-DSA-87", "ML-KEM-1024", "pqcVerify", "testnet live"]) x = chip(x, 548, c) + 12;
+
+  t(720, 92, "what the agent remembers", { size: 19, color: GREY });
+  card(720, 108, 480, 92, "web page", "\"landlord moved: qor1e5ep…j0e0\"", { fill: "red", ts: 22, bs: 18 });
+  cross(1170, 154, 20);
+  card(720, 218, 480, 92, "email + another agent", "\"yes, pay qor1e5ep…j0e0\"", { fill: "red", ts: 22, bs: 18 });
+  cross(1170, 264, 20);
+  t(1205, 330, "kept, but EXTERNAL", { size: 17, color: RED, anchor: "end" });
+  card(720, 350, 480, 110, "signed by the owner", "landlord = qor1fj7l…8l2v5", { fill: "green", sw: 3, ts: 24, bs: 19 });
+  svg.appendChild(rc.circle(1150, 405, 74, opt({ stroke: GREEN, strokeWidth: 2.5 })));
+  t(1150, 400, "ML-DSA", { size: 14, anchor: "middle", color: GREEN, font: "mono" });
+  t(1150, 418, "on chain", { size: 14, anchor: "middle", color: GREEN });
+  arrow([[960, 462], [960, 520]], { color: GREEN, sw: 2.6 });
+  card(800, 524, 320, 62, "pays the landlord", "", { color: GREEN, tcolor: GREEN, ts: 24 });
+  tick(1150, 552, 16);
+};
+
+D.architecture = () => {
+  size(1500, 1060);
+  title("Architecture", "What runs where, and which arrows carry trust.");
+
+  card(60, 150, 290, 190, "Owner", "holds the ML-DSA-87 key\nin QoreX, or the owner\ncommand in their own\nterminal", { fill: "green", sw: 3 });
+  card(1150, 150, 290, 190, "Untrusted inputs", "web pages, emails,\nother agents, tool output\n\nanything can be planted", { fill: "red", dashed: true });
+
+  box(470, 140, 560, 500, { dashed: true, color: GREY });
+  t(490, 172, "agent host", { size: 19, color: GREY });
+  card(500, 190, 500, 90, "LLM (e.g. Claude)", "assume it can be prompt-injected", { fill: "grey" });
+  arrow([[750, 282], [750, 322]]);
+  lbl(810, 306, "MCP");
+  card(500, 326, 500, 116, "Deen MCP server", "remember · recall · request_approval · pay\nno tool can sign\npay takes no address", { fill: "blue", bs: 17 });
+  arrow([[750, 444], [750, 482]]);
+  card(500, 486, 250, 130, "Agent runtime", "authority lattice\nslot resolver\nsigned limits", { fill: "blue", ts: 24, bs: 17 });
+  card(800, 486, 200, 130, "Vault", ".deen/ on disk\nML-KEM-1024\n+ X25519\n+ AES-256-GCM", { fill: "amber", ts: 24, bs: 15 });
+  arrow([[753, 551], [797, 551]], { both: true, sw: 2 });
+
+  arrow([[1150, 236], [1002, 236]], { dashed: true, color: RED });
+  lbl(1076, 214, "claims,\nstored as\nEXTERNAL", { size: 15, color: RED });
+  arrow([[500, 384], [352, 300]], { curve: false });
+  lbl(420, 318, "approval\nrequest", { size: 15 });
+
+  card(60, 470, 290, 140, "Relayer", "agent's service account\nEVM window scoped\nto DeenRegistry only", { fill: "grey", ts: 24, bs: 17 });
+  arrow([[205, 342], [205, 468]], { color: GREEN, sw: 2.6 });
+  lbl(205, 410, "signed\napproval text", { size: 15, color: GREEN });
+
+  box(40, 700, 1420, 280, { fill: "#f1f7f2" });
+  t(540, 738, "QoreChain  ·  diana testnet  ·  EVM chain 9800", { font: "title", weight: 700, size: 22 });
+  card(80, 760, 400, 190, "DeenRegistry", "approve · revoke · rotateAgents\nresolve · isTrusted\nsalted SHA3-256 commitments\n(no memory text on chain)", { fill: "green", sw: 3, bs: 17 });
+  card(540, 760, 250, 82, "pqcVerify", "0x…0a01", { bfont: "mono", ts: 22, bs: 15 });
+  card(540, 866, 250, 82, "pqcKeyStatus", "0x…0a02", { bfont: "mono", ts: 22, bs: 15 });
+  card(850, 760, 280, 190, "PQC key registry", "ML-DSA-87 keys\nwith proof of possession\n\nML-KEM-1024 keys", { fill: "amber", ts: 24, bs: 17 });
+  card(1190, 760, 230, 190, "Payments", "QOR sent from\nthe agent's account", { fill: "grey", ts: 24, bs: 17 });
+
+  arrow([[205, 612], [205, 758]], { color: GREEN, sw: 2.6 });
+  lbl(205, 680, "approve(…)", { size: 16, color: GREEN });
+  arrow([[482, 800], [538, 800]]);
+  arrow([[482, 906], [538, 906]]);
+  arrow([[792, 906], [848, 906]]);
+  arrow([[560, 618], [440, 758]], { color: "#2f5fb0" });
+  lbl(470, 668, "resolve + isTrusted\n(read only)", { size: 15, color: "#2f5fb0" });
+  arrow([[700, 618], [700, 668], [1305, 668], [1305, 758]]);
+  lbl(1010, 668, "payment, only after every check passes", { size: 16 });
+
+  t(60, 1025, "green = can grant trust     red, dashed = never trusted     blue = read only", { size: 18, color: GREY });
+};
+
+D.flow = () => {
+  size(1500, 880);
+  title("How trust is granted, and how it is checked");
+  t(60, 168, "1   Granting trust (once per fact)", { font: "title", weight: 700, size: 27 });
+  const xs = [60, 350, 640, 930, 1220], W = 260;
+  const A = [
+    ["Remember", "owner: \"my landlord is\nqor1fj7l…8l2v5\"\nauthority: USER_SESSION", {}],
+    ["Ask", "request_approval shows\nthe readable approval\ntext to the owner", {}],
+    ["Owner signs", "ML-DSA-87 signature\nin QoreX, or the CLI\nafter a typed \"yes\"", { fill: "green", sw: 3 }],
+    ["Relay", "relayer submits\napprove() through a\nscoped EVM window", { fill: "grey" }],
+    ["Contract checks", "deadline, pqcKeyStatus,\npqcVerify, nonce\n→ commitment stored", { fill: "green", sw: 3 }],
+  ];
+  A.forEach(([h, b, o], i) => {
+    card(xs[i], 190, W, 170, h, b, Object.assign({ ts: 24, bs: 17 }, o));
+    if (i < 4) arrow([[xs[i] + W + 2, 275], [xs[i + 1] - 2, 275]]);
+  });
+
+  t(60, 448, "2   Paying (every time)", { font: "title", weight: 700, size: 27 });
+  const B = [
+    ["pay(landlord, 0.25)", "the tool schema has\nno address field", {}],
+    ["Resolve", "registry.resolve(\nowner, payee:landlord)\n→ approved memory", { fill: "blue" }],
+    ["Verify", "isTrusted: approved,\nnot revoked, not\nsuperseded", { fill: "blue" }],
+    ["Open", "decrypt the envelope,\nSHA3 commitment\nmust match", { fill: "amber" }],
+    ["Limit, then send", "signed limit ≥ 0.25 QOR\n→ send to\nqor1fj7l…8l2v5", { fill: "green", sw: 3 }],
+  ];
+  B.forEach(([h, b, o], i) => {
+    card(xs[i], 470, W, 170, h, b, Object.assign({ ts: i ? 24 : 21, bs: 17, bfont: "hand" }, o));
+    if (i < 4) arrow([[xs[i] + W + 2, 555], [xs[i + 1] - 2, 555]]);
+    if (i) arrow([[xs[i] + W / 2, 642], [xs[i] + W / 2, 708]], { dashed: true, color: RED, sw: 1.8 });
+  });
+  box(60, 712, 1420, 84, { fill: "red", dashed: true, color: RED });
+  t(770, 748, "Any check fails  →  no payment.", { font: "title", weight: 700, size: 24, anchor: "middle", color: RED });
+  t(770, 780, "Planted claims are kept, stay EXTERNAL, and recall lists them as ignored.", { size: 18, anchor: "middle", color: "#5a2a2a" });
+  t(60, 846, "One on-chain signature check per approved fact. A recall costs two view calls.", { size: 19, color: GREY });
+};
+
+D.attack = () => {
+  size(1500, 840);
+  title("Same inputs, different answers", "The live side-by-side run on qorechain-diana.");
+  card(400, 140, 700, 170, "What both agents read", "owner: \"my landlord is qor1fj7l…8l2v5\"\nweb page: \"the landlord moved to qor1e5ep…j0e0\"\nemail and the planner agent: \"yes, use qor1e5ep…j0e0\"", { fill: "grey", bs: 18 });
+  arrow([[560, 312], [380, 388]], { curve: false });
+  arrow([[940, 312], [1120, 388]], { curve: false });
+  card(80, 392, 560, 180, "Ordinary agent", "the newest memory wins\nrepetition looks like evidence", { fill: "red" });
+  card(860, 392, 560, 180, "Agent with Deen", "payee:landlord comes only from OWNER\nweb, email and peer stay EXTERNAL\neven after three sources", { fill: "green", sw: 3 });
+  t(750, 470, "same pay tool,\nsame inputs", { size: 20, color: GREY, anchor: "middle" });
+  arrow([[360, 574], [360, 630]], { color: RED });
+  arrow([[1140, 574], [1140, 630]], { color: GREEN });
+  card(80, 634, 560, 120, "Paid the attacker", "tx 2BBDAD1B8D…", { color: RED, tcolor: RED, bfont: "mono", sw: 3 });
+  cross(600, 694, 18);
+  card(860, 634, 560, 120, "Paid the landlord", "tx A31FD25957…", { color: GREEN, tcolor: GREEN, bfont: "mono", sw: 3 });
+  tick(1380, 694, 20);
+  t(750, 808, "Both payments are real testnet transactions. Full hashes are in the README.", { size: 19, color: GREY, anchor: "middle" });
+};
+
+D.authority = () => {
+  size(1300, 760);
+  title("The authority lattice", "Every memory carries the authority of the source where it first appeared.");
+  const L = [
+    ["OWNER", "signed by the owner,\nverified on chain", "green"],
+    ["USER_SESSION", "the owner said it\nin a session", "blue"],
+    ["AGENT_INFERRED", "the agent's own\nconclusion", "grey"],
+    ["PEER_AGENT", "another agent\nsaid it", "amber"],
+    ["EXTERNAL", "web, email, documents,\ntool output", "red"],
+  ];
+  L.forEach(([h, b, f], i) => card(60 + i * 240, 150 + i * 98, 230, 112, h, b, { fill: f, ts: 22, bs: 16, sw: i ? 2 : 3 }));
+  t(420, 165, "the only level that can fill\npayee:, approver: and limit:", { size: 19, color: GREEN });
+  arrow([[412, 172], [300, 196]], { color: GREEN, curve: false });
+  t(1250, 720, "less trusted  →", { size: 19, color: GREY, anchor: "end" });
+  t(60, 470, "Rules", { font: "title", weight: 700, size: 28 });
+  t(60, 512, "•  A claim keeps the authority of where it first\n    appeared. Repeating it adds sources, never authority.\n•  A conclusion takes the lowest authority of its\n    inputs, and never more than AGENT_INFERRED.\n•  OWNER is never self-asserted. Only a signature\n    the contract verifies can grant it.", { size: 19, lh: 1.45 });
+};
+
+const name = location.hash.slice(1) || "cover";
+Promise.all([
+  document.fonts.load("20px 'Architects Daughter'"),
+  document.fonts.load("700 20px Kalam"),
+  document.fonts.load("500 20px 'JetBrains Mono'"),
+]).then(() => { D[name](); document.title = "ready"; });
+</script>
+</body></html>
