@@ -258,6 +258,24 @@ Solidity `pqcVerify` and `pqcKeyStatus`, an MCP server, Hardhat 3, viem.
 - **ML-DSA can't run in a local EVM.** Contract unit tests install a stand-in at the precompile
   addresses; the runtime tests and every live run use real signatures and the real precompile.
 
+## Keys, recovery and limitations
+
+- **Two owner keys.** Approvals are signed with the account's ML-DSA-87 key. Reading memories uses a
+  separate ML-KEM-1024 key. In the QoreX flow the wallet only signs: the owner's encryption key is
+  the one Deen derives and holds from `DEEN_OWNER_MNEMONIC`, not a key inside QoreX.
+- **Key rotation.** The contract stores no owner key. It reads the current one through
+  `pqcKeyStatus` on every signed action, so if the account's registered key changes, new approvals
+  must verify against the new key. Approvals already recorded stay trusted until revoked or
+  superseded: after a suspected compromise the owner has to replace them.
+- **Lost keys.** Recovery is out of scope.
+- **Revoking.** The contract and runtime support it, but the MCP server and owner command have no
+  `revoke` yet. Signing a new value for a slot supersedes the old one.
+- **Spending.** Limits are per payment and enforced by the agent runtime. The agent's account holds
+  the funds, so code that bypasses Deen and uses that account's key is not stopped.
+
+Future work, not built: guardian or social recovery, and spending rules enforced by the chain (for
+example through smart-account policies) as a second layer.
+
 ## License
 
 MIT. Built with an AI pair programmer: see [AI_USAGE.md](AI_USAGE.md).
