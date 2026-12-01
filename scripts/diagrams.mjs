@@ -12,6 +12,10 @@ const SIZES = {
   flow: [1500, 880],
   attack: [1500, 840],
   authority: [1300, 760],
+  story: [1500, 600],
+  seal: [1500, 800],
+  lifecycle: [1500, 820],
+  mcp: [1500, 960],
 };
 
 const candidates = [
