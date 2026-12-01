@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 
 const SIZES = {
   cover: [1280, 640],
+  "cover-16x9": [1280, 720],
   architecture: [1500, 1060],
   flow: [1500, 880],
   attack: [1500, 840],
@@ -29,7 +30,7 @@ const src = pathToFileURL(resolve("docs/diagrams/src.html")).href;
 const only = process.argv.slice(2);
 for (const [name, [w, h]] of Object.entries(SIZES)) {
   if (only.length && !only.includes(name)) continue;
-  const out = resolve(name === "cover" ? "docs/cover.png" : `docs/diagrams/${name}.png`);
+  const out = resolve(name === "cover" ? "docs/cover.png" : name === "cover-16x9" ? "docs/brand/cover-16x9.png" : `docs/diagrams/${name}.png`);
   execFileSync(browser, [
     "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
     `--window-size=${w},${h}`, "--virtual-time-budget=10000", `--screenshot=${out}`, `${src}#${name}`,

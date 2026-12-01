@@ -96,11 +96,27 @@ function title(s, sub) {
 
 const D = {};
 
-D.cover = () => {
-  size(1280, 640);
-  t(80, 96, "BUILD BEFORE Q-DAY  ·  ENCRYPTED APPS", { font: "mono", size: 16, color: GREY });
-  t(74, 222, "Deen", { font: "title", weight: 700, size: 128 });
-  svg.appendChild(rc.curve([[82, 246], [180, 238], [290, 248], [352, 240]], opt({ stroke: GREEN, strokeWidth: 6, roughness: 1.6 })));
+// The DEEN wordmark (docs/brand/deen-wordmark-dark.svg, made by npm run brand), height h.
+function wordmark(x, y, h) {
+  const img = document.createElementNS(NS, "image");
+  Object.entries({ x, y, height: h, width: h * 152 / 40, href: "../brand/deen-wordmark-dark.svg" }).forEach(([k, v]) => img.setAttribute(k, v));
+  svg.appendChild(img);
+}
+
+// Same drawing, taller canvas: the build.qorechain.io cover must be 16:9.
+D["cover-16x9"] = () => {
+  size(1280, 720);
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("transform", "translate(0 40)");
+  const before = svg.childNodes.length;
+  D.cover(true);
+  [...svg.childNodes].slice(before).forEach((n) => g.appendChild(n));
+  svg.appendChild(g);
+};
+
+D.cover = (nested) => {
+  if (!nested) size(1280, 640);
+  wordmark(80, 112, 84);
   t(80, 312, "Your AI agent answers\nonly to you.", { font: "title", weight: 700, size: 42, lh: 1.15 });
   t(82, 430, "A memory that moves money counts only when\nthe owner signs it with a post-quantum key\nand QoreChain verifies the signature.", { size: 22, color: "#3a3a40" });
   let x = 80;

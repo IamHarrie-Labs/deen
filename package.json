@@ -20,7 +20,8 @@
     "owner": "node scripts/owner.mjs",
     "diagrams": "node scripts/diagrams.mjs",
     "bench": "node scripts/bench.mjs",
-    "live:checkpoint": "node scripts/live-checkpoint.mjs"
+    "live:checkpoint": "node scripts/live-checkpoint.mjs",
+    "brand": "node scripts/brand.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
