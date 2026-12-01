@@ -232,10 +232,10 @@ describe("MCP server", () => {
     return c;
   }
 
-  it("offers four tools, none of which signs, and a pay tool with no address parameter", async () => {
+  it("offers five tools, none of which signs, and a pay tool with no address parameter", async () => {
     const c = await client(setup());
     const { tools } = await c.listTools();
-    assert.deepEqual(tools.map((x) => x.name).sort(), ["pay", "recall", "remember", "request_approval"]);
+    assert.deepEqual(tools.map((x) => x.name).sort(), ["pay", "recall", "remember", "request_approval", "security_events"]);
     const pay = tools.find((x) => x.name === "pay").inputSchema;
     assert.deepEqual(Object.keys(pay.properties).sort(), ["amount_qor", "payee"]);
     assert.equal(pay.additionalProperties, false);

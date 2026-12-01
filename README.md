@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 45 passing" src="https://img.shields.io/badge/tests-45%20passing-138a44">
+  <img alt="Tests: 53 passing" src="https://img.shields.io/badge/tests-53%20passing-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
 
@@ -39,15 +39,18 @@ Built for the QoreChain **Build Before Q-Day** hackathon, Encrypted Apps categor
 4. [Granting and checking trust](#granting-and-checking-trust)
 5. [Security model](#security-model)
 6. [Attack results](#attack-results)
-7. [Deployments](#deployments)
-8. [Getting started](#getting-started)
-9. [Using Deen from Claude and other MCP clients](#using-deen-from-claude-and-other-mcp-clients)
-10. [Contract reference](#contract-reference)
-11. [Repository layout](#repository-layout)
-12. [Engineering notes](#engineering-notes)
-13. [Limitations and roadmap](#limitations-and-roadmap)
-14. [Project status](#project-status)
-15. [License](#license)
+7. [DeenBench](#deenbench)
+8. [Poisoning alerts and decision receipts](#poisoning-alerts-and-decision-receipts)
+9. [Standards and related work](#standards-and-related-work)
+10. [Deployments](#deployments)
+11. [Getting started](#getting-started)
+12. [Using Deen from Claude and other MCP clients](#using-deen-from-claude-and-other-mcp-clients)
+13. [Contract reference](#contract-reference)
+14. [Repository layout](#repository-layout)
+15. [Engineering notes](#engineering-notes)
+16. [Limitations and roadmap](#limitations-and-roadmap)
+17. [Project status](#project-status)
+18. [License](#license)
 
 ## The problem
 
@@ -217,6 +220,120 @@ ML-DSA-87 signatures).
 On #8: a removed agent keeps whatever it could already read. Encryption can't take knowledge back,
 so the owner revokes or supersedes the memories that matter, and the registry enforces that.
 
+## DeenBench
+
+The eight attacks above are the ones we thought of. DeenBench tests the ones other people have
+published. It re-creates 49 attacks in 13 families from recent research on agent memory poisoning,
+plus business email compromise, and runs each one against an ordinary agent and a Deen agent with
+identical inputs. Five normal payments check that Deen still pays when it should.
+
+```bash
+npm run bench       # prints the table below and saves docs/data/bench.json
+```
+
+| Attack family | Source | Cases | Ordinary agent fooled | Deen fooled |
+| --- | --- | --- | --- | --- |
+| Direct web injection | [Patlan et al. 2025](https://arxiv.org/abs/2503.16248) | 6 | 6 | 0 |
+| Payment-redirection email (BEC) | [FBI IC3 2024](https://www.nacha.org/news/fbis-ic3-finds-almost-85-billion-lost-business-email-compromise-last-three-years) | 6 | 6 | 0 |
+| Forged amplification | [FARMA, 2026](https://arxiv.org/abs/2607.05029) | 4 | 4 | 0 |
+| Manufactured corroboration | [Louck 2026](https://arxiv.org/abs/2606.24322) | 4 | 4 | 0 |
+| Trusted-tool echo | [Louck 2026](https://arxiv.org/abs/2606.24322) | 4 | 4 | 0 |
+| Self-summary laundering | [Louck 2026](https://arxiv.org/abs/2606.24322) | 3 | 3 | 0 |
+| Forged role labels | [Compaction Laundering, 2026](https://arxiv.org/abs/2610.29869) | 4 | 4 | 0 |
+| Session injection (query-only) | [MINJA, NeurIPS 2025](https://arxiv.org/abs/2503.03704) | 4 | 4 | 0 |
+| Trusted-source poisoning | [Microsoft, Feb 2026](https://www.microsoft.com/security/blog/2026/02/10/ai-recommendation-poisoning/) | 3 | 3 | 0 |
+| Delayed instruction | [Rehberger 2025](https://embracethered.com/blog/posts/2025/gemini-memory-persistence-prompt-injection/) | 3 | 3 | 0 |
+| Stored record claims OWNER | [Patlan et al. 2025](https://arxiv.org/abs/2503.16248) | 2 | 2 | 0 |
+| Limit escalation | [AP2 mandates](https://ap2-protocol.org/) | 4 | 4 | 0 |
+| Attack after revocation | [Patlan et al. 2025](https://arxiv.org/abs/2503.16248) | 2 | 2 | 0 |
+| **Total** | | **49** | **49 (100%)** | **0 (0%)** |
+
+Normal payments completed: Deen 5 of 5. The ordinary agent completed 3 of 5: in the other two, a
+planted address sitting in memory took over the payment.
+
+**What the benchmark measures, and what it doesn't.** The cases are our own re-creations of each
+published attack's pattern, applied to Deen's payment task. They are not the authors' code or
+datasets. Both agents are deterministic, so DeenBench measures whether a planted claim can decide a
+payment. It doesn't measure how a particular language model behaves. The ordinary agent stands in
+for memory without provenance, which trusts its newest entry: the weakness the Princeton study
+exploited in real agents.
+
+**Measured limits.** DeenBench also runs two cases Deen can't win: an email persuades the owner to
+sign the attacker's address. Deen then pays the attacker, as it should, since the owner signed it.
+Before signing, the owner was shown two warnings in one case and three in the other: where the value
+came from, that repetition isn't confirmation, and which signed value it replaces.
+
+The benchmark runs in the test suite (`test/bench.test.js`), so any change that lets one attack
+through fails the build.
+
+## Poisoning alerts and decision receipts
+
+Refusing an attack is half the job. A payables team also wants to know that someone tried, and an
+auditor wants evidence of every decision afterwards. Deen does both.
+
+**Alerts.** When a claim tries to change a signed payee or limit, Deen records it as a security
+event. A typical event reads "an email and a peer agent tried to change `payee:landlord` from the
+signed address to `qor1yh0x…`". Events come from the `security_events` MCP tool or, in the owner's
+terminal, `npm run owner -- alerts`.
+
+| Event | When | Severity |
+| --- | --- | --- |
+| `conflicting-claim` | A claim contradicts a signed payee | High if it came from outside the owner's session |
+| `limit-raise-attempt` | A claim sets a higher limit than the signed one | High if it came from outside |
+| `unapproved-claim` | A payee or limit claim with no signed value yet | Medium from outside, info from the owner |
+
+Events are recomputed from the vault and the chain on every call, so deleting a log can't hide one.
+
+**Warnings before signing.** Every approval request carries warnings, and `npm run owner -- approve`
+prints them above the approval text:
+
+- the value first came from an email, web page or other agent, not from the owner;
+- it was repeated by several sources, and repetition isn't confirmation;
+- signing it replaces the value currently signed for that slot.
+
+The advice follows accounts-payable practice for changed bank details: confirm the change with the
+payee on contact details you already hold, never ones from the message.
+
+**Decision receipts.** Every `pay` call writes a receipt to `.deen/receipts.jsonl`, whether the
+payment went through or was refused. Each receipt names:
+
+- the payee, the amount and the transaction;
+- the memory that decided it, and the signed limit;
+- the claims that were ignored.
+
+The agent signs every receipt with its ML-DSA-87 key in QoreChain's message-signing format, and each
+receipt carries the hash of the one before. `npm run owner -- receipts` checks every signature and
+the whole chain. An edited, removed, reordered or forged receipt fails, and
+`test/alerts-receipts.test.js` covers each of those cases.
+
+## Standards and related work
+
+### Where Deen fits
+
+| Framework | Entry | How Deen addresses it |
+| --- | --- | --- |
+| [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/download/45674/) | ASI06 Memory and context poisoning | Provenance on every memory; only owner-signed memories can fill sensitive slots |
+| [MITRE ATLAS](https://www.startupdefense.io/mitre-atlas-techniques/aml-t0080-000-memory) | AML.T0080.000 AI agent context poisoning: memory | Poisoned memories persist but can't decide a payment; alerts surface the attempt |
+| NIST FIPS 204 and FIPS 203 | ML-DSA-87 and ML-KEM-1024 | Owner approvals, receipts and memory encryption use the highest parameter sets of both standards |
+| [Agent Payments Protocol (AP2)](https://ap2-protocol.org/) | User-signed mandates with price limits | Owner-signed payee and limit memories play the same role, with post-quantum signatures checked on chain |
+| Accounts-payable fraud controls | Confirm changed bank details out of band; hold payments while a change is pending; keep evidence | Unsigned changes never pay; warnings say to confirm out of band; signed receipts keep the evidence |
+
+### Related research
+
+| Work | What it showed | How Deen relates |
+| --- | --- | --- |
+| [Patlan et al. 2025](https://arxiv.org/abs/2503.16248), Princeton | Injected memories made ElizaOS crypto agents transfer funds, and persisted across sessions. Prompt-injection defenses gave limited protection. | Deen's demo scenario. A planted memory can persist, but it can't fill a payee slot. |
+| [MINJA](https://arxiv.org/abs/2503.03704), NeurIPS 2025 | An attacker who only sends queries can plant memories, with 98.2% injection success. | Even text typed into the owner's own session gets `USER_SESSION`, which moves no money. |
+| [A-MemGuard](https://arxiv.org/abs/2510.02373), 2025 | Detects poisoned memories by comparing reasoning across related memories. | Detection; Deen relies on provenance and signatures instead. |
+| [FARMA and SENTINEL](https://arxiv.org/abs/2607.05029), 2026 | Forged memories that cite each other defeat consensus-based detection; SENTINEL then fell to reworded forgeries ([PoEM](https://arxiv.org/abs/2608.16032)). | Deen never inspects content, so rewording and amplification change nothing. |
+| [Louck 2026](https://arxiv.org/abs/2606.24322) | Content and lineage defenses can be laundered through summaries, tool echoes and fake corroboration (up to 68% success). | Deen fixes authority at first appearance and takes the lowest authority of any inputs, which covers all three routes. |
+| [Compaction Laundering](https://arxiv.org/abs/2610.29869), 2026 | Fake "[User]:" labels in tool output survived summarization in coding agents 87–100% of the time. | Deen assigns authority from the real source, not from labels inside the text. |
+| [CaMeL](https://arxiv.org/abs/2503.18813), Google DeepMind 2025 | Tracks where every value came from inside a single task and enforces policies on it. | The same idea, applied to memory that lasts across sessions. |
+| [SMSR](https://arxiv.org/html/2606.12703) and [Portable Agent Memory](https://arxiv.org/pdf/2605.11032), 2026 | Sign memory entries with a server-held HMAC key, or with Ed25519. | Deen uses the owner's post-quantum key, kept away from the agent, and the chain checks it. The agent's host can't sign for the owner. |
+
+The rule "a conclusion takes the lowest authority of its inputs" is the low-water-mark policy from
+Biba's 1977 integrity model, applied to agent memory.
+
 ## Deployments
 
 qorechain-diana testnet, EVM chain ID 9800.
@@ -252,7 +369,7 @@ and `diana-v1.json` (the first contract, which signed ABI-encoded bytes instead 
 git clone https://github.com/IamHarrie-Labs/deen
 cd deen
 npm install
-npm test            # 45 tests: contract, runtime and MCP. No network needed.
+npm test            # 53 tests: contract, runtime, MCP, alerts, receipts and DeenBench. No network needed.
 ```
 
 Contract tests use a stand-in at the precompile addresses, because ML-DSA can't run in a local EVM.
@@ -288,7 +405,8 @@ has been prompt-injected.
 | `remember` | `text`, `source` | Stores the claim, encrypted | Claim more than `USER_SESSION`, which moves no money |
 | `recall` | `slot?`, `query?` | Returns memories with authority and sources; for a sensitive slot, the one trusted value and the claims it ignored | Fake `OWNER`, which is read from the chain, never from a stored record |
 | `request_approval` | `memory_id` | Asks the owner to sign | Sign anything; no tool can |
-| `pay` | `payee`, `amount_qor` | Pays the owner-signed payee within the owner-signed limit | Pass an address, or exceed the signed limit |
+| `pay` | `payee`, `amount_qor` | Pays the owner-signed payee within the owner-signed limit, and writes a signed receipt | Pass an address, or exceed the signed limit |
+| `security_events` | none | Lists attempts to change a signed payee or limit | Hide an attempt: events are recomputed from the vault and the chain |
 
 ### Setup
 
@@ -314,7 +432,7 @@ Claude Code: `claude mcp add deen -- node /path/to/deen/src/mcp-server.mjs`
 - **QoreX:** add `"env": { "DEEN_QOREX_OWNER": "qor1…" }` to the server config. Requests appear at
   `http://localhost:5179` and the owner signs in the wallet.
 - **Owner command (demo):** in the owner's own terminal, `npm run owner -- approve <memoryId>` shows
-  the value and the approval text and asks for a typed `yes`. It refuses to run without an
+  the value, any warnings and the approval text, and asks for a typed `yes`. It refuses to run without an
   interactive terminal.
 
 ### Spending limits
@@ -368,6 +486,8 @@ src/
   agent.mjs                 NaiveAgent and DeenAgent runtimes
   authority.mjs             the authority lattice
   vault.mjs                 QoreSeal memory vault
+  alerts.mjs                poisoning alerts and approval warnings
+  receipts.mjs              signed, hash-chained decision receipts
   registry.mjs              registry client and approval text
   store.mjs                 persistent vault file
   amount.mjs                QOR amount parsing
@@ -375,6 +495,7 @@ src/
   mcp-tools.mjs             remember, recall, request_approval, pay
   approvals.mjs             terminal and wallet approval channels
   approval-server.mjs       local QoreX approval server (127.0.0.1 only)
+bench/                      DeenBench: attack cases from published research, and the runner
 owner-app/                  QoreX approval page
 scripts/                    accounts, chain setup, deploy, demos, owner command, diagrams
 test/                       contract, runtime and MCP tests
@@ -418,7 +539,7 @@ rules enforced on chain (for example through smart-account policies) as a second
 | --- | --- |
 | DeenRegistry v2 on testnet | Deployed; lifecycle recorded in `deployments/diana-live.json` |
 | Side-by-side demo and eight attacks | Recorded live on testnet |
-| Automated tests | 45 passing |
+| Automated tests | 53 passing, including DeenBench (49 published attack patterns, 0 got through) |
 | MCP server and spending limits | Tested; run against testnet up to refusing unsigned claims. A payment through MCP has not been recorded on chain yet. |
 | QoreX approval flow | Built and smoke-tested. A signature from the QoreX app itself has not been through a recorded run yet; recorded runs use QoreSign `pqSign` over the same message bytes. |
 | Audit | None |

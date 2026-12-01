@@ -18,7 +18,8 @@
     "demo:qorex": "node scripts/demo.mjs --qorex",
     "mcp": "node src/mcp-server.mjs",
     "owner": "node scripts/owner.mjs",
-    "diagrams": "node scripts/diagrams.mjs"
+    "diagrams": "node scripts/diagrams.mjs",
+    "bench": "node scripts/bench.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

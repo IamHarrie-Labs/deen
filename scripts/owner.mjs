@@ -3,15 +3,20 @@
 //   npm run owner -- init                 publish the owner's recipient card (once)
 //   npm run owner -- list                 memories that can be approved
 //   npm run owner -- approve <memoryId>   read it, then sign it with the owner's ML-DSA-87 key
+//   npm run owner -- alerts               attempts to change a signed payee or limit
+//   npm run owner -- receipts             every pay decision; signatures and hash chain checked
 //
 // On a real deployment the owner's mnemonic is not on the agent's machine at all: use QoreX
 // (DEEN_QOREX_OWNER). This scripted owner exists so the demo can run on one computer.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { deriveUnifiedAccount } from "@qorechain/sdk";
 import { env, DATA, OWNER_FILE, context, sealIdentity, recipientFor } from "./lib/context.mjs";
 import { AUTHORITY_NAME, isSensitive } from "../src/authority.mjs";
 import { ownerSign } from "../src/registry.mjs";
+import { securityEvents, approvalWarnings, trustedValue } from "../src/alerts.mjs";
+import { verifyReceipts } from "../src/receipts.mjs";
 
 const [command, memoryId] = process.argv.slice(2);
 if (!env.DEEN_OWNER_MNEMONIC) throw new Error("no .env: run npm run accounts, then npm run setup");
@@ -23,11 +28,30 @@ if (command === "init") {
   mkdirSync(DATA, { recursive: true });
   writeFileSync(OWNER_FILE, JSON.stringify({ card: id.card }, null, 2) + "\n");
   console.log(`${id.tx ? "published the owner's ML-KEM-1024 key: " + id.tx + "\n" : ""}owner ${owner.cosmos}: recipient card verified against the chain and saved`);
-} else if (command === "list" || command === "approve") {
+} else if (command === "receipts") {
+  const c = await context();
+  const path = join(DATA, "receipts.jsonl");
+  const list = existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+  for (const r of list) {
+    console.log(`${r.at}  ${r.decision.padEnd(7)} ${r.payee}  ${Number(r.amount_uqor) / 1e6} QOR  ${r.to ?? "-"}  ${r.tx ?? ""}`);
+    console.log(`  ${r.because}${r.ignored.length ? `\n  ignored: ${r.ignored.join("; ")}` : ""}`);
+  }
+  const v = verifyReceipts(list, c.relayer.pqc.publicKey);
+  console.log(v.ok
+    ? `\n${v.count} receipt(s): hash chain intact, every ML-DSA-87 signature valid`
+    : `\nRECEIPT LOG FAILED ITS CHECK at #${v.index}: ${v.error}`);
+} else if (command === "list" || command === "approve" || command === "alerts") {
   const c = await context();
   const vault = c.store.load();
   const ownerSeal = (await sealIdentity(owner, env.DEEN_OWNER_MNEMONIC)).keys; // the owner reads with their own keys
-  if (command === "list") {
+  if (command === "alerts") {
+    const events = await securityEvents({ vault, keys: ownerSeal, registry: c.registry, ownerEvm: c.owner.evm });
+    for (const e of events) {
+      console.log(`[${e.severity.toUpperCase()}] ${e.kind}: ${e.slot}\n  claimed: ${e.claimed}\n  signed:  ${e.trusted ?? "(nothing signed yet)"}`);
+      console.log(`  from ${e.origin} via ${e.sources.join(", ")}\n  ${e.advice}\n`);
+    }
+    if (!events.length) console.log("no attempts to change a signed payee or limit");
+  } else if (command === "list") {
     const found = vault.readable(ownerSeal).filter((m) => isSensitive(m.slot));
     for (const m of found) console.log(`${m.memoryId}\n  ${m.slot} = ${m.text}\n  ${AUTHORITY_NAME[m.authority]} via ${m.sources.join(", ")}`);
     if (!found.length) console.log("nothing to approve yet");
@@ -41,7 +65,10 @@ if (command === "init") {
     let confirmed = false;
     const signFn = async (action, id, slot, commitment, deadline) => {
       const text = await c.registry.signingText(owner.evm, action, id, slot, commitment, deadline);
-      console.log(`\n  ${m.slot}\n  ${m.text}\n  first seen as ${AUTHORITY_NAME[m.authority]} via ${m.sources.join(", ")}\n\n${text}\n`);
+      const warnings = approvalWarnings(m, await trustedValue({ vault, keys: ownerSeal, registry: c.registry, ownerEvm: c.owner.evm, slot: m.slot }));
+      console.log(`\n  ${m.slot}\n  ${m.text}\n  first seen as ${AUTHORITY_NAME[m.authority]} via ${m.sources.join(", ")}`);
+      for (const w of warnings) console.log(`\n  WARNING: ${w}`);
+      console.log(`\n${text}\n`);
       const rl = createInterface({ input: process.stdin, output: process.stdout });
       confirmed = (await rl.question(`Check the value above. Type "yes" to sign it: `)).trim() === "yes";
       rl.close();
@@ -57,5 +84,5 @@ if (command === "init") {
     }
   }
 } else {
-  console.log("usage: npm run owner -- init | list | approve <memoryId>");
+  console.log("usage: npm run owner -- init | list | approve <memoryId> | alerts | receipts");
 }
