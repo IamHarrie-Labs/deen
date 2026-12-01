@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 53 passing" src="https://img.shields.io/badge/tests-53%20passing-138a44">
+  <img alt="Tests: 56 passing" src="https://img.shields.io/badge/tests-56%20passing-138a44">
   <img alt="DeenBench: 0 of 49 attacks" src="https://img.shields.io/badge/DeenBench-0%20of%2049%20attacks%20got%20through-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
@@ -486,7 +486,7 @@ and `diana-v1.json` (the first contract, which signed ABI-encoded bytes instead 
 git clone https://github.com/IamHarrie-Labs/deen
 cd deen
 npm install
-npm test            # 53 tests: contract, runtime, MCP, alerts, receipts and DeenBench. No network needed.
+npm test            # 56 tests: contract, runtime, MCP, QoreX, alerts, receipts and DeenBench. No network needed.
 ```
 
 Contract tests use a stand-in at the precompile addresses, because ML-DSA can't run in a local EVM.
@@ -511,6 +511,12 @@ page at `http://localhost:5179`. When the agent needs you, the page shows the me
 approval text, QoreX signs it, the server checks the signature against your key on chain
 (`verifyMessageWithChain`), and the relayer submits it. Your account needs a registered ML-DSA-87
 key with proof of possession; QoreX registers it the first time you send a testnet transaction.
+
+The page finds the wallet with QoreChain's own `@qorechain/qorex-types` helpers. One thing to know:
+QoreX doesn't support message signing (`signArbitrary`) yet. QoreChain has announced it, and the page
+tells you so and points you to `npm run owner` until it ships. `test/qorex.test.js` runs the whole
+lane against QoreChain's official `@qorechain/qorex-wallet-mock` in its announced mode: the mock signs
+the approval text and the registry accepts it under the same pqVerify rule as the contract.
 
 ### Other scripts
 
@@ -672,9 +678,9 @@ enforced on chain (for example through smart-account policies) as a second layer
 | DeenRegistry v2 on testnet | Deployed; lifecycle recorded in `deployments/diana-live.json` |
 | Side-by-side demo and eight attacks | Recorded live on testnet |
 | Live panel on the website | Public; reads the registry and rejects forged approvals on chain in the visitor's browser |
-| Automated tests | 53 passing, including DeenBench (49 published attack patterns, 0 got through) |
+| Automated tests | 56 passing, including DeenBench (49 published attack patterns, 0 got through) |
 | MCP server and spending limits | Tested, and run against testnet up to refusing unsigned claims. A payment through MCP hasn't been recorded on chain yet. |
-| QoreX approval flow | Built and smoke-tested. A signature from the QoreX app itself hasn't been through a recorded run yet; recorded runs use QoreSign `pqSign` over the same message bytes. |
+| QoreX approval flow | Built and tested with QoreChain's official QoreX wallet mock. QoreX itself can't sign messages yet, so recorded runs use QoreSign `pqSign` over the same message bytes. |
 | Audit | None |
 
 ## Words used in this README

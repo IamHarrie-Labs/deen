@@ -28,12 +28,14 @@
     "@noble/post-quantum": "^0.7.1",
     "@qorechain/qoreseal": "^0.1.0",
     "@qorechain/qoresign": "^0.2.0",
+    "@qorechain/qorex-types": "^0.1.0",
     "@qorechain/sdk": "^0.14.0",
     "viem": "^2.58.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@qorechain/qorex-wallet-mock": "^0.1.0",
     "hardhat": "^3.23.0"
   }
 }

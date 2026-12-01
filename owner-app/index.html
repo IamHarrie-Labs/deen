@@ -30,7 +30,9 @@ button:disabled{opacity:.5;cursor:default}
   <div class="status" id="status"></div>
   <p class="mut" id="who"></p>
 </div>
-<script>
+<script type="module">
+// QoreChain's official QoreX helpers (@qorechain/qorex-types), served by the approval server.
+import { getQorexNative, QOREX_DOWNLOAD_URLS } from "/vendor/qorex-types.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let current = null, busy = false;
@@ -55,8 +57,8 @@ async function poll() {
 }
 
 async function sign(r) {
-  const q = window.qorex?.native;
-  if (typeof q?.signArbitrary !== "function") { $("status").innerHTML = `<span class="err">QoreX was not found in this browser. Install it and switch it to Testnet.</span>`; return; }
+  const q = getQorexNative();
+  if (typeof q?.signArbitrary !== "function") { $("status").innerHTML = `<span class="err">QoreX was not found in this browser. <a href="${QOREX_DOWNLOAD_URLS.chrome}" target="_blank" rel="noopener" style="color:inherit">Install it</a> and switch it to Testnet.</span>`; return; }
   busy = true; $("sign").disabled = true; $("status").textContent = "Waiting for QoreX…";
   try {
     await q.enable(r.chainId);
@@ -68,7 +70,10 @@ async function sign(r) {
     if (!res.ok) throw new Error(res.error);
     $("status").innerHTML = `<span class="ok">Signed with ML-DSA-87. Your agent is submitting it to DeenRegistry, where pqcVerify checks it on chain.</span>`;
   } catch (e) {
-    $("status").innerHTML = `<span class="err">${esc(e.message || e)}</span>`;
+    const msg = String(e?.message || e);
+    $("status").innerHTML = /signArbitrary.*not (yet )?supported|not supported by QoreX yet/i.test(msg)
+      ? `<span class="err">Your QoreX version can't sign messages yet (QoreChain has announced it). Until it can, sign in your own terminal: <code>npm run owner</code>.</span>`
+      : `<span class="err">${esc(msg)}</span>`;
     $("sign").disabled = false;
   } finally { busy = false; }
 }

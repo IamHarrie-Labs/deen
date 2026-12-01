@@ -10,6 +10,8 @@ import { verifyMessageWithChain } from "@qorechain/qoresign/network";
 import { pqSignatureHex } from "./registry.mjs";
 
 const PAGE = fileURLToPath(new URL("../owner-app/index.html", import.meta.url));
+// QoreChain's own QoreX detection helpers, served to the page as an ES module.
+const QOREX_TYPES = fileURLToPath(import.meta.resolve("@qorechain/qorex-types"));
 const ACTION_WORD = { 1: "Approve this memory", 2: "Revoke this memory", 3: "Change which agents can read your memories" };
 
 export function startApprovalServer({ port = 5179, rest, chainId, registry, owner }) {
@@ -22,6 +24,10 @@ export function startApprovalServer({ port = 5179, rest, chainId, registry, owne
       if (req.method === "GET" && (req.url === "/" || req.url.startsWith("/?"))) {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
         return res.end(readFileSync(PAGE));
+      }
+      if (req.method === "GET" && req.url === "/vendor/qorex-types.js") {
+        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+        return res.end(readFileSync(QOREX_TYPES));
       }
       if (req.method === "GET" && req.url === "/api/request") {
         const r = queue[0];

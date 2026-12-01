@@ -16,13 +16,13 @@ I designed how Deen decides who to trust. A memory keeps the authority of whoeve
 
 I made the scope and priority calls, reviewed the work at every step, and rewrote anything that didn't sound right.
 
-I did everything on the chain side that needs a real person: claiming test QOR, registering for the hackathon, connecting QoreX, and signing approvals in my own wallet. My keys never left my hands.
+I did everything on the chain side that needs a real person: claiming test QOR, registering for the hackathon, connecting QoreX, and signing approvals with my own key. My keys never left my hands.
 
 ## How to check the work
 
 You don't have to take anyone's word for how Deen behaves.
 
-- 53 automated tests run with `npm test`, covering the contract, the runtime, the MCP server, the alerts and receipts, and DeenBench.
+- 56 automated tests run with `npm test`, covering the contract, the runtime, the MCP server, the QoreX signing lane, the alerts and receipts, and DeenBench.
 - DeenBench throws 49 attacks from published papers and real fraud cases at two agents. A plain memory agent falls for all 49 and Deen falls for none. Run it with `npm run bench`.
 - Every on-chain step happened on the qorechain-diana testnet. The transaction hashes are in `deployments/` and the README.
 - `npm run demo` reruns the attack end to end.
