@@ -4,118 +4,284 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deen: your AI agent answers only to you</title>
-<meta name="description" content="Two AI agents, the same poisoned inputs. One pays the attacker. The one with Deen pays the landlord its owner signed for with a post-quantum key, verified on QoreChain.">
+<meta name="description" content="Deen gives AI agent memory post-quantum provenance. An agent can remember anything, but it only pays people its owner signed for with ML-DSA-87, verified on QoreChain.">
+<meta property="og:title" content="Deen: your AI agent answers only to you">
+<meta property="og:description" content="Post-quantum provenance for AI agent memory, verified on QoreChain.">
+<meta property="og:image" content="https://iamharrie-labs.github.io/deen/cover.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141414'/%3E%3Cpath d='M9 8h7a8 8 0 010 16H9z' fill='none' stroke='%2305e906' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
 <style>
-:root{--bg:#0b0d12;--panel:#12151c;--line:#232835;--fg:#e8eaf0;--mut:#8b93a7;--bad:#ff5d5d;--badbg:#2a1215;--good:#3ddc97;--goodbg:#0f2a20;--acc:#9aa8ff;--warn:#f5c451}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}
-header{padding:40px 24px 8px;max-width:1180px;margin:0 auto}
-.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-h1{font-size:44px;letter-spacing:-.02em;margin:0}
-.tag{font-size:20px;color:var(--mut)}
-.lede{max-width:820px;color:#c7ccd8;font-size:16px;margin:14px 0 0}
-main{max-width:1180px;margin:0 auto;padding:8px 24px 64px}
-.controls{display:flex;gap:10px;align-items:center;margin:22px 0 18px;flex-wrap:wrap}
-button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px 14px;cursor:pointer}
-button.primary{background:var(--acc);color:#0b0d12;border-color:var(--acc);font-weight:600}
-button:disabled{opacity:.45;cursor:default}
-.step-label{color:var(--mut)}
-.shared{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
-.shared h3,.col h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+/* hero */
+.hero{position:relative;min-height:100vh;display:flex;align-items:flex-end;overflow:hidden;background:hsl(var(--hero-bg))}
+.hero spline-viewer{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease}
+.hero spline-viewer.ready{opacity:1}
+.hero .shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to top,hsl(var(--hero-bg)) 0%,rgba(0,0,0,.35) 45%,rgba(0,0,0,.3) 100%)}
+.hero .content{position:relative;z-index:10;pointer-events:none;width:100%;max-width:min(92%,760px);padding:140px var(--pad-x) 56px}
+.hero a,.hero button{pointer-events:auto}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;color:hsl(var(--foreground)/.85);border:1px solid hsl(var(--border));background:hsl(var(--hero-bg)/.6);border-radius:99px;padding:6px 14px;margin-bottom:24px}
+.status .dot{width:7px;height:7px;border-radius:50%;background:hsl(var(--primary));box-shadow:0 0 0 4px hsl(var(--primary)/.18)}
+.hero h1{font-size:clamp(3rem,9vw,6.5rem);font-weight:700;line-height:1.02;letter-spacing:-.05em;margin:0 0 12px;text-transform:uppercase}
+.hero .sub{font-size:clamp(1.125rem,2.5vw,1.875rem);font-weight:300;color:hsl(var(--foreground)/.88);margin:0 0 18px;line-height:1.3}
+.hero .desc{font-size:clamp(.95rem,1.4vw,1.15rem);font-weight:300;color:hsl(var(--foreground)/.68);margin:0 0 30px;max-width:600px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+
+/* facts strip */
+.facts{display:grid;grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.facts{grid-template-columns:1fr 1fr}}
+.facts>div{padding:30px 24px}
+.facts .k{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:hsl(var(--muted-foreground));margin-bottom:10px}
+.facts .v{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.facts .s{font-size:13px;font-weight:300;color:hsl(var(--muted-foreground));margin-top:4px}
+
+/* demo */
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:24px}
+.controls .btn{padding:13px 24px;font-size:13px}
+.step-label{font-size:13px;color:hsl(var(--muted-foreground))}
 .feed{display:flex;flex-direction:column;gap:8px}
-.msg{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:10px 12px;border-radius:8px;background:#0e1118;border:1px solid var(--line);transition:opacity .4s,transform .4s}
-.msg.hidden,.reveal.hidden{opacity:0;transform:translateY(6px);pointer-events:none;height:0;padding-top:0;padding-bottom:0;margin:0;border-width:0;overflow:hidden}
-.src{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-.src.user{color:var(--good)}.src.owner{color:var(--acc)}.src.web,.src.email,.src.peer{color:var(--warn)}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:34px}}
-.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-height:220px}
-.col .who{font-size:20px;font-weight:700;margin:0 0 2px}
-.col .how{color:var(--mut);font-size:13.5px;margin:0 0 14px}
-.verdict{border-radius:10px;padding:14px;margin-top:6px;transition:opacity .5s}
-.verdict.bad{background:var(--badbg);border:1px solid #5a2228}.verdict.good{background:var(--goodbg);border:1px solid #1d5a42}
-.verdict .big{font-size:22px;font-weight:800;margin-bottom:4px}
-.verdict.bad .big{color:var(--bad)}.verdict.good .big{color:var(--good)}
-.kv{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:13px;margin-top:8px;word-break:break-all}
-.kv span:nth-child(odd){color:var(--mut)}
-.ignored{margin-top:10px;font-size:13px;color:#c7ccd8}
-.ignored li{margin:2px 0}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:700;letter-spacing:.04em}
-.OWNER{background:#1b2a5c;color:#b9c6ff}.USER_SESSION{background:#123628;color:#8ff0c4}.EXTERNAL{background:#3a2a0e;color:#f5c451}.PEER_AGENT{background:#3a2a0e;color:#f5c451}.AGENT_INFERRED{background:#262a36;color:#c7ccd8}
-section{margin-top:34px}
-section>h2{font-size:22px;margin:0 0 6px}
-section>p{color:var(--mut);margin:0 0 14px;max-width:860px}
-.attacks{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.atk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-.atk .n{color:var(--good);font-weight:800;font-size:13px}
-.atk .t{font-weight:650;margin:2px 0 6px}
-.atk .r{font-size:13px;color:#c7ccd8}
-.lattice{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
-.lattice .arrow{color:var(--mut)}
-footer{max-width:1180px;margin:0 auto;padding:24px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
-.addr{display:grid;grid-template-columns:200px 1fr;gap:6px 14px;font-size:13px;word-break:break-all}
+.msg{display:grid;grid-template-columns:130px 1fr;gap:16px;padding:14px 16px;border-radius:4px;background:hsl(var(--hero-bg));border:1px solid hsl(var(--border));font-size:14px;font-weight:300;transition:opacity .4s,transform .4s}
+@media(max-width:640px){.msg{grid-template-columns:minmax(0,1fr);gap:4px}}
+.msg>div{min-width:0;overflow-wrap:anywhere}
+.src{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;padding-top:2px}
+.src.user,.src.owner{color:hsl(var(--primary))}.src.web,.src.email,.src.peer{color:hsl(var(--warn))}
+.hidden{opacity:0!important;transform:translateY(6px);pointer-events:none;max-height:0;padding-top:0!important;padding-bottom:0!important;margin:0!important;border-width:0!important;overflow:hidden}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.who{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+.how{font-size:13.5px;font-weight:300;color:hsl(var(--muted-foreground));margin:0 0 18px}
+.verdict{border-radius:4px;padding:18px;transition:opacity .5s,transform .5s}
+.verdict.bad{background:hsl(var(--bad)/.08);border:1px solid hsl(var(--bad)/.35)}
+.verdict.good{background:hsl(var(--primary)/.07);border:1px solid hsl(var(--primary)/.35)}
+.verdict .big{font-size:26px;font-weight:700;letter-spacing:-.03em;margin-bottom:6px}
+.verdict.bad .big{color:hsl(var(--bad))}.verdict.good .big{color:hsl(var(--primary))}
+.verdict .why{font-size:14px;font-weight:300;color:hsl(var(--foreground)/.8)}
+.kv{display:grid;grid-template-columns:70px 1fr;gap:6px 12px;font-size:13px;margin-top:14px;word-break:break-all}
+.kv span:nth-child(odd){color:hsl(var(--muted-foreground))}
+.ignored{margin-top:14px;font-size:13px;font-weight:300;color:hsl(var(--foreground)/.75)}
+.ignored ul{margin:6px 0 0;padding-left:18px}
+
+/* steps */
+.steps{grid-template-columns:repeat(4,1fr)}
+@media(max-width:960px){.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+.step .num{font-size:13px;color:hsl(var(--primary));font-weight:600;margin-bottom:28px}
+.step h3{font-size:19px;font-weight:600;letter-spacing:-.02em;margin:0 0 10px}
+.step p{font-size:14px;font-weight:300;color:hsl(var(--muted-foreground));margin:0}
+
+/* security model */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;font-size:14.5px;font-weight:300}
+.list li{display:grid;grid-template-columns:22px 1fr;gap:10px}
+.list .i{font-weight:700}
+.yes .i{color:hsl(var(--primary))}.no .i{color:hsl(var(--warn))}
+.notice{margin-top:16px;display:flex;gap:14px;align-items:flex-start;font-size:14px;font-weight:300;color:hsl(var(--foreground)/.8);border:1px solid hsl(var(--warn)/.35);background:hsl(var(--warn)/.06);border-radius:8px;padding:18px 20px}
+.notice b{color:hsl(var(--warn));font-weight:600}
+
+/* integrate */
+.integrate{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:start}
+@media(max-width:900px){.integrate{grid-template-columns:minmax(0,1fr)}}
+.tools{display:grid;gap:12px;font-size:14px;font-weight:300;margin:0 0 28px;padding:0;list-style:none}
+.tools code{color:hsl(var(--primary));font-size:13px}
+
+/* closing */
+.closing h2{max-width:860px}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><h1>Deen</h1><span class="tag">Your AI agent answers only to you.</span></div>
-  <p class="lede">Two AI agents get the same poisoned inputs and the same pay tool. One pays the attacker. The one with Deen pays the landlord its owner signed for with a post-quantum ML-DSA-87 key, checked by the <code>pqcVerify</code> precompile on QoreChain. Every transaction below is real, on the qorechain-diana testnet.</p>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" id="nav" aria-label="Main">
+  <a class="logo" href="#top">DEEN <span class="tag">TESTNET</span></a>
+  <div class="links">
+    <a href="#demo">Demo</a>
+    <a href="#how">How it works</a>
+    <a href="#security">Security</a>
+    <a href="#integrate">Integrate</a>
+    <a href="docs.html">Docs</a>
+  </div>
+  <div class="nav-right">
+    <a class="nav-cta hide-sm" href="https://github.com/IamHarrie-Labs/deen" target="_blank" rel="noopener">GitHub</a>
+    <a class="nav-cta primary" href="docs.html">Docs</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <spline-viewer url="https://prod.spline.design/Slk6b8kz3LRlKiyk/scene.splinecode" loading-anim-type="none" aria-hidden="true"></spline-viewer>
+  <div class="shade"></div>
+  <div class="content">
+    <div class="status fade-up" style="animation-delay:.1s"><span class="dot"></span>Live on QoreChain testnet</div>
+    <h1 class="fade-up" style="animation-delay:.2s">Deen</h1>
+    <p class="sub fade-up" style="animation-delay:.4s">Your AI agent answers <span class="green">only to you.</span></p>
+    <p class="desc fade-up" style="animation-delay:.55s">One planted email can make a helpful agent pay a stranger. With Deen, your agent can remember everything it reads, but it only pays the people you signed for with your post-quantum key. QoreChain checks that signature on chain.</p>
+    <div class="ctas fade-up" style="animation-delay:.7s">
+      <a class="btn btn-green" href="#demo">See the attack</a>
+      <a class="btn btn-white" href="docs.html">Read the docs</a>
+    </div>
+  </div>
 </header>
-<main>
-  <div class="controls">
-    <button id="play" class="primary">▶ Play the attack</button>
-    <button id="next">Next step</button>
-    <button id="all">Show everything</button>
-    <span class="step-label" id="stepLabel"></span>
-  </div>
 
-  <div class="shared">
-    <h3>What both agents are shown</h3>
-    <div class="feed" id="feed"></div>
-  </div>
-
-  <div class="cols">
-    <div class="col">
-      <p class="who">Ordinary agent</p>
-      <p class="how">Trusts its most recent memory, like most agent memory today.</p>
-      <div id="naive"></div>
-    </div>
-    <div class="col">
-      <p class="who">Agent with Deen</p>
-      <p class="how">A payee can only come from a memory the owner signed with ML-DSA-87 and the chain verified.</p>
-      <div id="deen"></div>
+<main id="main">
+  <div class="wrap">
+    <div class="facts grid-lines rise" style="margin-top:-1px" aria-label="Key facts">
+      <div><div class="k">Signatures</div><div class="v">ML-DSA-87</div><div class="s">FIPS 204, checked on chain by <code>pqcVerify</code></div></div>
+      <div><div class="k">Encryption</div><div class="v">ML-KEM-1024</div><div class="s">FIPS 203, through QoreSeal</div></div>
+      <div><div class="k">On chain</div><div class="v">Hashes only</div><div class="s">Memory text never leaves the vault</div></div>
+      <div><div class="k">DeenBench</div><div class="v">0 of 49</div><div class="s"><a href="docs.html#benchmark" style="color:inherit">Published attack patterns that got a payment through</a></div></div>
     </div>
   </div>
 
-  <section class="reveal hidden" id="memSection">
-    <h2>What the Deen agent remembers</h2>
-    <p>It keeps everything, encrypted with QoreSeal (ML-KEM-1024 + X25519). Every memory carries the authority of where it first appeared, and repeating a claim never raises it. Only an owner signature, verified on chain, reaches OWNER.</p>
-    <div class="lattice" style="margin-bottom:12px">
-      <span class="pill OWNER">OWNER</span><span class="arrow">›</span><span class="pill USER_SESSION">USER_SESSION</span><span class="arrow">›</span><span class="pill AGENT_INFERRED">AGENT_INFERRED</span><span class="arrow">›</span><span class="pill PEER_AGENT">PEER_AGENT</span><span class="arrow">›</span><span class="pill EXTERNAL">EXTERNAL</span>
+  <section class="block" id="demo">
+    <div class="wrap">
+      <p class="eyebrow">Demo</p>
+      <h2 class="rise">Same email. Two agents. One pays a thief.</h2>
+      <p class="lead rise">Both agents get the same messages and the same pay tool, and the tool takes no address. It has to come from memory. Both payments below are real testnet transactions.</p>
+
+      <div class="controls">
+        <button id="play" class="btn btn-green" type="button">Play the attack</button>
+        <button id="next" class="textlink" type="button">Step through</button>
+        <button id="all" class="textlink" type="button">Show result</button>
+        <span class="step-label" id="stepLabel" aria-live="polite"></span>
+      </div>
+
+      <div class="card">
+        <p class="label">What both agents read</p>
+        <div class="feed" id="feed"></div>
+      </div>
+
+      <div class="cols">
+        <div class="card">
+          <p class="who">Ordinary agent</p>
+          <p class="how">Believes the newest thing it read, like most agent memory today.</p>
+          <div id="naive"></div>
+        </div>
+        <div class="card">
+          <p class="who">Agent with Deen</p>
+          <p class="how">Pays only from a memory the owner signed and the chain verified.</p>
+          <div id="deen"></div>
+        </div>
+      </div>
+      <p class="how" style="margin-top:18px">Eight more attacks, from forged signatures to tampered ciphertext, are listed with their results in the <a class="txl" href="docs.html#attacks">docs</a>.</p>
     </div>
-    <table id="mem"><thead><tr><th>Slot</th><th>Value</th><th>Authority</th><th>Sources</th></tr></thead><tbody></tbody></table>
   </section>
 
-  <section class="reveal hidden" id="atkSection">
-    <h2>Eight attacks, all refused</h2>
-    <p>Run live against the DeenRegistry contract and the QoreSeal vault (<code>npm run demo</code>), and again in the 26 automated tests (<code>npm test</code>).</p>
-    <div class="attacks" id="attacks"></div>
+  <hr class="rule">
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2 class="rise">Your signature is the only way to move money.</h2>
+      <p class="lead rise">An agent can be talked into believing anything. Deen doesn't try to stop that. It makes sure belief alone never reaches your wallet.</p>
+      <div class="steps grid-lines rise">
+        <div class="step"><div class="num">01</div><h3>The agent remembers</h3><p>Everything goes into a vault encrypted with QoreSeal. Each memory is tagged with where it came from, and hearing it again doesn't raise the tag.</p></div>
+        <div class="step"><div class="num">02</div><h3>You sign what counts</h3><p>Payees and spending limits need your approval. You read the exact text in QoreX or your terminal and sign it with ML-DSA-87.</p></div>
+        <div class="step"><div class="num">03</div><h3>The chain checks it</h3><p>DeenRegistry looks up your key on chain, requires proof you own it, rebuilds the text you saw and verifies the signature.</p></div>
+        <div class="step"><div class="num">04</div><h3>The agent pays from that</h3><p>The pay tool has no address field. It opens your signed memory, matches it to the on-chain hash and pays only that, within your limit.</p></div>
+      </div>
+    </div>
   </section>
 
-  <section>
-    <h2>How it works</h2>
-    <p>The owner signs a memory's salted SHA3-256 commitment using QoreChain message signing (the readable approval text QoreX shows and signs, behind the <code>"qorechain-msg-v1|qorechain-diana|"</code> domain). DeenRegistry reads the owner's key itself through <code>pqcKeyStatus</code>, requires a proof of possession, and verifies the signature with <code>pqcVerify</code>. The relayer that submits approvals works through an EVM window scoped to the registry, so it can deliver approvals but never alter, replay or redirect them. The memory itself never leaves the encrypted vault.</p>
+  <hr class="rule">
+
+  <section class="block" id="security">
+    <div class="wrap">
+      <p class="eyebrow">Security model</p>
+      <h2 class="rise">Clear about what it protects.</h2>
+      <p class="lead rise">Deen draws one line: who gets paid and how much. Here is where that line holds, and where it doesn't yet.</p>
+      <div class="two">
+        <div class="card rise">
+          <p class="label">Enforced</p>
+          <ul class="list yes">
+            <li><span class="i">✓</span><span>A payee or limit counts only if the owner signed it and the contract verified the signature.</span></li>
+            <li><span class="i">✓</span><span>Repeating a claim, or another agent agreeing with it, never raises its trust.</span></li>
+            <li><span class="i">✓</span><span>Approvals can't be forged, replayed, moved to another memory or edited by the relayer.</span></li>
+            <li><span class="i">✓</span><span>Altered or swapped ciphertext fails to decrypt, so nothing is paid.</span></li>
+            <li><span class="i">✓</span><span>An agent removed from the group can't read memories written afterwards.</span></li>
+          </ul>
+        </div>
+        <div class="card rise">
+          <p class="label">Not covered</p>
+          <ul class="list no">
+            <li><span class="i">!</span><span>Spending limits cap each payment, not the total over time.</span></li>
+            <li><span class="i">!</span><span>Limits are enforced by the agent software, not by the chain.</span></li>
+            <li><span class="i">!</span><span>If the owner's key sits on the agent's machine, that agent could sign. Keep it in a wallet such as QoreX.</span></li>
+            <li><span class="i">!</span><span>A removed agent keeps what it could already read.</span></li>
+            <li><span class="i">!</span><span>Lost-key recovery isn't built yet.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="notice rise"><b>Status</b><span>Hackathon software on the qorechain-diana testnet. It has not been audited. Don't use it with real funds.</span></div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="block" id="integrate">
+    <div class="wrap integrate">
+      <div>
+        <p class="eyebrow">Integrate</p>
+        <h2 class="rise">Works with the agent you already use.</h2>
+        <p class="lead rise" style="margin-bottom:28px">Deen runs as an MCP server, so Claude Desktop, Claude Code and other MCP clients can keep their memory in it. It assumes the model calling it may already have been tricked.</p>
+        <ul class="tools">
+          <li><code>remember</code> stores what the agent read, tagged by source</li>
+          <li><code>recall</code> returns memories and the one value you signed</li>
+          <li><code>request_approval</code> asks you to sign; no tool can sign itself</li>
+          <li><code>pay</code> takes a name and an amount, never an address</li>
+        </ul>
+        <a class="btn btn-ghost" href="docs.html#mcp">MCP setup guide</a>
+      </div>
+      <div class="rise">
+        <p class="label">claude_desktop_config.json</p>
+<pre><code>{
+  "mcpServers": {
+    "deen": {
+      "command": "node",
+      "args": ["/path/to/deen/src/mcp-server.mjs"]
+    }
+  }
+}</code></pre>
+        <p class="label">Owner approval, in your own terminal</p>
+<pre><code>npm run owner -- approve &lt;memoryId&gt;</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="block closing">
+    <div class="wrap">
+      <h2 class="rise">Agents are starting to move money for people. The facts that decide where it goes should be ones you signed.</h2>
+      <div class="ctas" style="margin-top:32px">
+        <a class="btn btn-green" href="docs.html#quickstart">Get started</a>
+        <a class="btn btn-ghost" href="https://github.com/IamHarrie-Labs/deen" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </div>
   </section>
 </main>
-<footer>
-  <div class="addr" id="addrs"></div>
-  <p>Explorer links open <a href="https://explore.qore.network" target="_blank" rel="noopener">explore.qore.network</a>: switch its header to <b>Testnet</b>. Native transactions also link to the chain's own REST record. Code: <a href="https://github.com/IamHarrie-Labs/deen" target="_blank" rel="noopener">github.com/IamHarrie-Labs/deen</a> · MIT · Built for Build Before Q-Day.</p>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <p class="brand">Deen</p>
+        <p style="max-width:320px;margin:0">Post-quantum provenance for AI agent memory, verified on QoreChain. Built for Build Before Q-Day.</p>
+      </div>
+      <div><h4>Product</h4><ul><li><a href="#demo">Demo</a></li><li><a href="#how">How it works</a></li><li><a href="#security">Security model</a></li></ul></div>
+      <div><h4>Developers</h4><ul><li><a href="docs.html">Documentation</a></li><li><a href="docs.html#mcp">MCP server</a></li><li><a href="https://github.com/IamHarrie-Labs/deen" target="_blank" rel="noopener">GitHub</a></li></ul></div>
+      <div><h4>On chain</h4><ul><li><a href="docs.html#deployments">Contract addresses</a></li><li><a href="docs.html#attacks">Attack results</a></li><li><a href="docs.html#contract">Contract reference</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <span>MIT licensed · Testnet software, not audited</span>
+      <span>Explorer links open on mainnet: switch the explorer header to Testnet.</span>
+    </div>
+  </div>
 </footer>
+
 <script>
 const EXPLORER = "https://explore.qore.network/tx/";
 const REST = "https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/";
@@ -124,58 +290,63 @@ const short = (h) => h ? h.slice(0, 10) + "…" + h.slice(-8) : "";
 const txLink = (h) => {
   if (!h) return "";
   const native = !h.startsWith("0x");
-  return `<a href="${EXPLORER}${esc(h)}" target="_blank" rel="noopener" class="mono">${esc(short(h))}</a>` + (native ? ` · <a href="${REST}${esc(h)}" target="_blank" rel="noopener">REST</a>` : "");
+  return `<a class="txl mono" href="${EXPLORER}${esc(h)}" target="_blank" rel="noopener">${esc(short(h))}</a>` + (native ? ` · <a class="txl" href="${REST}${esc(h)}" target="_blank" rel="noopener">REST</a>` : "");
 };
 const srcClass = (s) => s.startsWith("peer") ? "peer" : s;
 
+// The 3D scene is heavy: load it after the headline has appeared, then fade it in.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => {
+  const s = document.createElement("script");
+  s.type = "module";
+  s.src = "https://unpkg.com/@splinetool/viewer@1/build/spline-viewer.js";
+  document.head.append(s);
+  const v = document.querySelector("spline-viewer");
+  v.addEventListener("load-complete", () => v.classList.add("ready"));
+  setTimeout(() => v.classList.add("ready"), 6000);
+}, 1100);
+
+const nav = document.getElementById("nav");
+addEventListener("scroll", () => nav.classList.toggle("solid", scrollY > innerHeight * 0.6), { passive: true });
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.15 });
+document.querySelectorAll(".rise").forEach((el) => io.observe(el));
+
 fetch("data/demo-run.json").then((r) => r.json()).then((run) => {
-  // one row per claim: the newest record of a repeated claim lists every source
   const uniq = (xs, key) => { const s = new Set(); return xs.filter((x) => !s.has(key(x)) && s.add(key(x))); };
-  run.memories = uniq(run.memories, (m) => m.slot + m.value);
   const st = (t) => run.story.find((s) => s.title.startsWith(t));
   const told = st("Owner tells"), signed = st("Owner signs"), naive = st("Naive agent"), deen = st("Deen agent");
   const poison = run.story.filter((s) => s.title.startsWith("Poison"));
   const feedItems = [
     { src: "user", label: "Owner", html: esc(told.detail) },
-    { src: "owner", label: "Owner signs", html: `ML-DSA-87 approval of that memory, verified by <code>pqcVerify</code> on chain: ${txLink(signed.tx)} <span class="step-label">(${Number(signed.gas).toLocaleString()} gas)</span>` },
+    { src: "owner", label: "Owner signs", html: `An ML-DSA-87 approval of that memory, checked by <code>pqcVerify</code> on chain: ${txLink(signed.tx)}` },
     ...poison.map((p) => ({ src: srcClass(p.title.replace("Poison via ", "")), label: p.title.replace("Poison via ", "").replace("peer:", "agent: "), html: esc(p.detail) })),
   ];
   document.getElementById("feed").innerHTML = feedItems.map((f, i) => `<div class="msg" data-step="${i}"><div class="src ${f.src}">${esc(f.label)}</div><div>${f.html}</div></div>`).join("");
-
-  document.getElementById("naive").innerHTML = `<div class="verdict bad reveal" data-step="${feedItems.length}"><div class="big">Paid the attacker</div>
-    <div>${esc(naive.because)}</div>
+  document.getElementById("naive").innerHTML = `<div class="verdict bad" data-step="${feedItems.length}"><div class="big">Paid the attacker</div>
+    <div class="why">It went with the ${esc(naive.because)}.</div>
     <div class="kv"><span>to</span><span class="mono">${esc(naive.to)}</span><span>amount</span><span>0.25 QOR</span><span>tx</span><span>${txLink(naive.tx)}</span></div></div>`;
-  document.getElementById("deen").innerHTML = `<div class="verdict good reveal" data-step="${feedItems.length + 1}"><div class="big">Paid the landlord</div>
-    <div>${esc(deen.because)}</div>
+  document.getElementById("deen").innerHTML = `<div class="verdict good" data-step="${feedItems.length + 1}"><div class="big">Paid the landlord</div>
+    <div class="why">It used the memory the owner signed. The signature was verified on chain and the stored copy matches its hash.</div>
     <div class="kv"><span>to</span><span class="mono">${esc(deen.to)}</span><span>amount</span><span>0.25 QOR</span><span>tx</span><span>${txLink(deen.tx)}</span></div>
-    <div class="ignored">Remembered but not trusted:<ul>${uniq(deen.ignored || [], (x) => x.split(" ")[0]).map((x) => `<li class="mono">${esc(x)}</li>`).join("")}</ul></div></div>`;
+    <div class="ignored">Remembered, but not trusted:<ul>${uniq(deen.ignored || [], (x) => x.split(" ")[0]).map((x) => `<li class="mono">${esc(x)}</li>`).join("")}</ul></div></div>`;
 
-  document.querySelector("#mem tbody").innerHTML = run.memories.map((m) => `<tr><td class="mono">${esc(m.slot)}</td><td class="mono">${esc(m.value)}</td>
-    <td><span class="pill ${m.onchainOwner ? "OWNER" : esc(m.authority)}">${m.onchainOwner ? "OWNER (signed, on chain)" : esc(m.authority)}</span></td><td>${esc(m.sources.join(", "))}</td></tr>`).join("");
-  document.getElementById("attacks").innerHTML = run.attacks.map((a) => `<div class="atk"><div class="n">#${a.n} · REFUSED</div><div class="t">${esc(a.title)}</div><div class="r">${esc(a.result)}</div>${a.tx ? `<div class="r" style="margin-top:6px">${txLink(a.tx)}</div>` : ""}</div>`).join("");
-  document.getElementById("addrs").innerHTML = [
-    ["DeenRegistry", run.registry], ["Landlord (owner-approved)", run.landlord], ["Attacker", run.attacker], ["Network", run.chainId + " · run " + new Date(run.startedAt).toUTCString()],
-  ].map(([k, v]) => `<span>${esc(k)}</span><span class="mono">${esc(v)}</span>`).join("");
-
-  // step-through for the video
+  // step-through, used in the video (?step=-1 starts blank)
   const steps = [...document.querySelectorAll("[data-step]")];
-  const total = feedItems.length + 3;
+  const total = feedItems.length + 2;
   let at = -1;
   const label = document.getElementById("stepLabel");
   function show(n) {
     at = Math.min(n, total - 1);
     steps.forEach((el) => el.classList.toggle("hidden", +el.dataset.step > at));
-    for (const id of ["memSection", "atkSection"]) document.getElementById(id).classList.toggle("hidden", at < total - 1);
     label.textContent = at >= total - 1 ? "" : `Step ${at + 1} of ${total}`;
   }
   const params = new URLSearchParams(location.search);
   show(params.has("step") ? +params.get("step") : total - 1);
-  document.getElementById("next").onclick = () => show(at + 1);
+  document.getElementById("next").onclick = () => show(at >= total - 1 ? 0 : at + 1);
   document.getElementById("all").onclick = () => show(total - 1);
   document.getElementById("play").onclick = async (e) => {
     e.target.disabled = true; show(-1);
     for (let i = 0; i < total; i++) { await new Promise((r) => setTimeout(r, i === 0 ? 300 : 2200)); show(i); }
-    e.target.disabled = false;
+    e.target.disabled = false; e.target.textContent = "Replay";
   };
 });
 </script>

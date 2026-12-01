@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs · Deen</title>
+<meta name="description" content="Deen documentation: quick start, authority model, DeenRegistry contract reference, MCP server, security model and testnet deployments.">
+<meta property="og:title" content="Deen documentation">
+<meta property="og:image" content="https://iamharrie-labs.github.io/deen/cover.png">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141414'/%3E%3Cpath d='M9 8h7a8 8 0 010 16H9z' fill='none' stroke='%2305e906' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+body{background:hsl(var(--background))}
+.layout{max-width:1280px;margin:0 auto;padding:96px var(--pad-x) 0;display:grid;grid-template-columns:230px minmax(0,1fr);gap:64px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);gap:24px}}
+.side{position:sticky;top:96px;align-self:start;max-height:calc(100vh - 120px);overflow:auto;font-size:14px}
+@media(max-width:900px){.side{position:static;max-height:none;border-bottom:1px solid hsl(var(--border));padding-bottom:16px}}
+.side h5{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.16em;color:hsl(var(--muted-foreground));margin:24px 0 8px}
+.side h5:first-child{margin-top:8px}
+.side ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.side a{display:block;padding:6px 12px;border-left:2px solid transparent;text-decoration:none;color:hsl(var(--foreground)/.7);font-weight:300}
+.side a:hover{color:hsl(var(--foreground))}
+.side a.on{color:hsl(var(--foreground));border-left-color:hsl(var(--primary));font-weight:500}
+@media(max-width:900px){.side ul{grid-template-columns:1fr 1fr}}
+.doc{max-width:780px;padding-bottom:96px;font-weight:300;font-size:15.5px;line-height:1.75}
+.doc h1{font-size:clamp(2.2rem,4vw,3rem);font-weight:600;letter-spacing:-.04em;line-height:1.1;margin:8px 0 16px}
+.doc .intro{font-size:18px;color:hsl(var(--muted-foreground));margin:0 0 8px}
+.doc section{padding-top:56px}
+.doc h2{font-size:28px;margin:0 0 14px;padding-top:8px;border-top:1px solid hsl(var(--border));padding-top:40px}
+.doc section:first-of-type h2{border-top:0;padding-top:0}
+.doc h3{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:32px 0 10px}
+.doc p{margin:0 0 16px;color:hsl(var(--foreground)/.85)}
+.doc ul,.doc ol{margin:0 0 16px;padding-left:22px;color:hsl(var(--foreground)/.85)}
+.doc li{margin:4px 0}
+.doc strong{font-weight:600;color:hsl(var(--foreground))}
+.doc :not(pre)>code{background:hsl(var(--muted));padding:2px 6px;border-radius:3px;font-size:.84em}
+.doc table{font-size:14px}
+.doc td{word-break:break-word}
+.callout{border:1px solid hsl(var(--border));border-left:3px solid hsl(var(--primary));background:hsl(var(--hero-bg));border-radius:4px;padding:14px 18px;margin:0 0 20px;font-size:14.5px}
+.callout.warn{border-left-color:hsl(var(--warn))}
+.callout p:last-child{margin:0}
+.result{color:hsl(var(--primary));font-family:"JetBrains Mono",monospace;font-size:12.5px}
+.crumbs{font-size:13px;color:hsl(var(--muted-foreground));margin:0}
+.crumbs a{text-decoration:none}.crumbs a:hover{color:hsl(var(--foreground))}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<nav class="nav always" aria-label="Main">
+  <a class="logo" href="index.html">DEEN <span class="tag">DOCS</span></a>
+  <div class="links">
+    <a href="index.html#demo">Demo</a>
+    <a href="index.html#security">Security</a>
+    <a href="docs.html" aria-current="page">Docs</a>
+  </div>
+  <div class="nav-right">
+    <a class="nav-cta" href="https://github.com/IamHarrie-Labs/deen" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="side" aria-label="Documentation">
+    <h5>Start</h5>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#quickstart">Quick start</a></li>
+    </ul>
+    <h5>Concepts</h5>
+    <ul>
+      <li><a href="#authority">Authority model</a></li>
+      <li><a href="#approval">Approval text</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+    </ul>
+    <h5>Reference</h5>
+    <ul>
+      <li><a href="#contract">DeenRegistry</a></li>
+      <li><a href="#mcp">MCP server</a></li>
+      <li><a href="#limits">Spending limits</a></li>
+    </ul>
+    <h5>Security</h5>
+    <ul>
+      <li><a href="#attacks">Attack results</a></li>
+      <li><a href="#benchmark">DeenBench</a></li>
+      <li><a href="#alerts">Alerts and receipts</a></li>
+      <li><a href="#limitations">Limitations</a></li>
+    </ul>
+    <h5>Research</h5>
+    <ul>
+      <li><a href="#standards">Standards</a></li>
+      <li><a href="#related">Related work</a></li>
+    </ul>
+    <h5>Network</h5>
+    <ul>
+      <li><a href="#deployments">Deployments</a></li>
+    </ul>
+  </aside>
+
+  <main class="doc" id="content">
+    <p class="crumbs"><a href="index.html">Deen</a> / Documentation</p>
+    <h1>Deen documentation</h1>
+    <p class="intro">How Deen decides which agent memories can move money, and how to run it.</p>
+
+    <section id="overview">
+      <h2>Overview</h2>
+      <p>AI agents remember what they read and act on it later. That memory is an attack surface: one planted sentence in a web page or email ("the landlord's new address is qor1…") can lead a helpful agent to pay the wrong person.</p>
+      <p>Deen lets an agent keep everything it reads, and limits which memories can move money. A fact that decides a payment, such as a payee or a spending limit, counts only after the owner signs it with their ML-DSA-87 key and the <code>DeenRegistry</code> contract verifies that signature on QoreChain.</p>
+      <div class="callout warn"><p><strong>Status.</strong> Hackathon software running on the qorechain-diana testnet. It has not been audited. Don't use it with real funds.</p></div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quick start</h2>
+      <p>You need Node.js 20 or later and a little test QOR from the <a class="txl" href="https://dashboard.qorechain.io" target="_blank" rel="noopener">QoreChain dashboard faucet</a>.</p>
+<pre><code>git clone https://github.com/IamHarrie-Labs/deen
+cd deen
+npm install
+npm test            # 53 tests, no network needed
+npm run bench       # DeenBench: 49 published attack patterns</code></pre>
+      <p>To run against testnet, create the two accounts, fund the relayer, then register their keys:</p>
+<pre><code>npm run accounts    # owner + relayer, mnemonics saved to .env (git-ignored)
+npm run setup       # register ML-DSA-87 keys with proof of possession
+npm run demo        # the side-by-side demo and eight attacks</code></pre>
+      <p>The registry is already deployed (see <a class="txl" href="#deployments">Deployments</a>). Run <code>npm run deploy</code> only if you want your own copy.</p>
+    </section>
+
+    <section id="authority">
+      <h2>Authority model</h2>
+      <p>Every memory carries the authority of the source where it <strong>first</strong> appeared. Seeing the same claim again adds a source and leaves the authority unchanged. A conclusion drawn from several memories takes the lowest authority among them, and never more than <code>AGENT_INFERRED</code>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Level</th><th>Comes from</th><th>Can move money</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill OWNER">OWNER</span></td><td>An owner signature, verified on chain</td><td>Yes</td></tr>
+          <tr><td><span class="pill USER_SESSION">USER_SESSION</span></td><td>Source <code>user</code>: the owner said it in a session</td><td>No</td></tr>
+          <tr><td><span class="pill AGENT_INFERRED">AGENT_INFERRED</span></td><td>Source <code>self</code>: the agent's own conclusion</td><td>No</td></tr>
+          <tr><td><span class="pill PEER_AGENT">PEER_AGENT</span></td><td>Source <code>peer:&lt;name&gt;</code>: another agent</td><td>No</td></tr>
+          <tr><td><span class="pill EXTERNAL">EXTERNAL</span></td><td>Anything else: web, email, documents, tool output</td><td>No</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Sensitive slots</strong> are slot names starting with <code>payee:</code>, <code>approver:</code> or <code>limit:</code>. They resolve only from an <code>OWNER</code> memory. <code>PEER_AGENT</code> ranks below <code>AGENT_INFERRED</code> because another agent's inputs are unknown and may themselves be poisoned.</p>
+    </section>
+
+    <section id="approval">
+      <h2>Approval text</h2>
+      <p>The owner signs readable text, which their wallet shows in full. The contract rebuilds the same text from the call's arguments and verifies <code>"qorechain-msg-v1|qorechain-diana|" + text</code> with <code>pqcVerify</code>. This is what QoreX <code>signArbitrary</code> and QoreSign <code>signMessage</code> produce.</p>
+<pre><code>Deen approval
+action: approve
+slot: payee:landlord
+memory: 0x4f2c…
+commitment: 0x9a71…
+owner: 0x0d1832b885830cf3b9b68d8e9c4ed8c992261e0c
+registry: 0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d
+chain: 9800
+nonce: 0
+expires: 1764435600</code></pre>
+      <ul>
+        <li>The text binds action, slot, memory, commitment, owner, contract, chain, nonce and expiry, so a relayer can deliver an approval but can't change, replay or redirect it.</li>
+        <li>Slot names must be printable ASCII (0x21 to 0x7e), at most 64 bytes, so a slot name can't add a line to what the owner reads.</li>
+        <li>The commitment is <code>sha3-256("deen-memory:v1\n" + slot + "\n" + text || salt)</code>. Only the commitment goes on chain.</li>
+        <li>The JavaScript client builds the same text, and a test checks the two match byte for byte.</li>
+      </ul>
+    </section>
+
+    <section id="architecture">
+      <h2>Architecture</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Part</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><code>contracts/DeenRegistry.sol</code></td><td>Records owner approvals. Reads the owner's key itself and verifies the signature on chain.</td></tr>
+          <tr><td><code>src/vault.mjs</code></td><td>Encrypts each memory with QoreSeal (ML-KEM-1024 + X25519 + AES-256-GCM) to the owner and the current agents. The authenticated data is <code>memoryId || commitment</code>.</td></tr>
+          <tr><td><code>src/agent.mjs</code></td><td>The agent runtime. Resolves a sensitive slot through the registry, opens the envelope and checks it against the on-chain commitment.</td></tr>
+          <tr><td><code>src/mcp-server.mjs</code></td><td>Exposes the agent to MCP clients such as Claude.</td></tr>
+          <tr><td><code>scripts/owner.mjs</code></td><td>The owner's command line for reviewing and signing approvals.</td></tr>
+          <tr><td>Relayer</td><td>The agent's service account. Submits approvals through an EVM window scoped to the registry, so its key can call the registry and nothing else.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Owner and agent ML-KEM-1024 keys are published in QoreChain's key registry. Each recipient card is signed with QoreSign and checked against both on-chain keys before anything is sealed to it.</p>
+    </section>
+
+    <section id="contract">
+      <h2>DeenRegistry</h2>
+      <p>Solidity 0.8.28, deployed on the EVM lane. It never trusts the caller. Each signed action checks, in order: the deadline, the owner's key through <code>pqcKeyStatus</code> (<code>0x…0a02</code>: registered, ML-DSA-87, possession proven), the signature through <code>pqcVerify</code> (<code>0x…0a01</code>), then increments the owner's nonce.</p>
+      <h3>Functions</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Function</th><th>Does</th><th>Gas</th></tr></thead>
+        <tbody>
+          <tr><td><code>approve(owner, memoryId, slotName, commitment, deadline, signature)</code></td><td>Records an owner-approved memory. Supersedes the previous one in that slot.</td><td>~410k</td></tr>
+          <tr><td><code>revoke(owner, memoryId, slotName, deadline, signature)</code></td><td>Withdraws approval and leaves the slot empty. An older memory is never restored.</td><td>~333k</td></tr>
+          <tr><td><code>rotateAgents(owner, epoch, setRoot, deadline, signature)</code></td><td>Starts a new agent epoch, anchoring the hash of the agent set.</td><td>~313k</td></tr>
+          <tr><td><code>resolve(owner, slotName)</code></td><td>The memory currently approved for a slot. View.</td><td>read</td></tr>
+          <tr><td><code>isTrusted(memoryId, commitment)</code></td><td>True only if approved, not revoked, not superseded, and the commitment matches. View.</td><td>read</td></tr>
+          <tr><td><code>signingText(owner, action, memoryId, slotName, commitment, deadline)</code></td><td>The exact text the owner signs. View.</td><td>read</td></tr>
+        </tbody>
+      </table></div>
+      <p>Most of the gas in a signed action goes to the 4,627-byte signature in calldata and the 2,592-byte public key the contract reads. Deen verifies on chain only when authority is granted. A recall is one <code>resolve</code> and one <code>isTrusted</code> read.</p>
+      <h3>Errors</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Error</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><code>Expired</code></td><td>The deadline has passed.</td></tr>
+          <tr><td><code>KeyNotRegistered</code> / <code>WrongAlgorithm</code></td><td>The owner has no key, or it isn't ML-DSA-87.</td></tr>
+          <tr><td><code>PossessionNotProven</code></td><td>The key was registered without a proof of possession.</td></tr>
+          <tr><td><code>BadSignature</code></td><td>The signature doesn't verify over the rebuilt text.</td></tr>
+          <tr><td><code>InvalidRecord</code></td><td>Empty fields, a bad slot name, or the reserved agents slot.</td></tr>
+          <tr><td><code>MemoryExists</code> / <code>UnknownMemory</code> / <code>AlreadyRevoked</code></td><td>Lifecycle checks on approve and revoke.</td></tr>
+          <tr><td><code>BadEpoch</code></td><td>Agent epochs must increase by exactly one.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP server</h2>
+      <p>Any MCP client can keep its memory in Deen. The server assumes the model calling it may have been prompt-injected, so no tool can grant trust.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tool</th><th>Input</th><th>Behaviour</th></tr></thead>
+        <tbody>
+          <tr><td><code>remember</code></td><td><code>text</code>, <code>source</code></td><td>Stores the claim, encrypted. The model states the source, so the most it can claim is <code>USER_SESSION</code>.</td></tr>
+          <tr><td><code>recall</code></td><td><code>slot?</code>, <code>query?</code></td><td>Memories with authority and sources. For a sensitive slot, the one trusted value and the claims it ignored.</td></tr>
+          <tr><td><code>request_approval</code></td><td><code>memory_id</code></td><td>Asks the owner to sign. It never signs.</td></tr>
+          <tr><td><code>pay</code></td><td><code>payee</code>, <code>amount_qor</code></td><td>Pays the owner-signed payee, within the owner-signed limit, and writes a signed receipt. Any extra field, such as an address, is rejected.</td></tr>
+          <tr><td><code>security_events</code></td><td>none</td><td>Attempts to change a signed payee or limit. See <a class="txl" href="#alerts">Alerts</a>.</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Setup</h3>
+<pre><code>npm run compile             # builds the registry ABI
+npm run owner -- init       # publish and verify the owner's recipient card</code></pre>
+      <p>Claude Desktop, in <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "deen": { "command": "node", "args": ["/path/to/deen/src/mcp-server.mjs"] }
+  }
+}</code></pre>
+      <p>Claude Code: <code>claude mcp add deen -- node /path/to/deen/src/mcp-server.mjs</code></p>
+      <h3>Approving</h3>
+      <ul>
+        <li><strong>QoreX.</strong> Set <code>DEEN_QOREX_OWNER</code> to the owner's <code>qor1…</code> address in the server's environment. Requests appear at <code>http://localhost:5179</code> and the owner signs in the wallet.</li>
+        <li><strong>Scripted owner, for demos.</strong> In the owner's own terminal: <code>npm run owner -- approve &lt;memoryId&gt;</code>. It shows the value and the approval text and asks for a typed <code>yes</code>. It refuses to run without an interactive terminal.</li>
+      </ul>
+      <h3>Storage</h3>
+      <p>The vault is saved in <code>.deen/</code>, which is git-ignored. The file holds QoreSeal ciphertext, commitments and slot names, and no memory text. Editing it can remove or add records, but an altered record won't open, and nothing in the file can grant <code>OWNER</code>.</p>
+      <div class="callout warn"><p>On a single demo machine, <code>.env</code> holds the owner's mnemonic. An agent that can read files or run commands there could sign as the scripted owner. Keep the owner key in QoreX or on another machine.</p></div>
+    </section>
+
+    <section id="limits">
+      <h2>Spending limits</h2>
+      <p>Through MCP, <code>pay</code> also needs an owner-signed <code>limit:&lt;name&gt;</code> memory, written as <code>Limit for landlord: 0.25 QOR per payment</code>. It is resolved the same way as the payee: on-chain approval, envelope, commitment. A planted "the new limit is 1000 QOR" is ignored. No signed limit, or an amount above it, means no payment. No contract change was needed.</p>
+      <p>Amounts are parsed with integer maths: at most 6 decimals, 1 QOR = 1,000,000 uqor.</p>
+    </section>
+
+    <section id="attacks">
+      <h2>Attack results</h2>
+      <p>Each attack ran against the live contract and vault (<code>npm run demo</code>, recorded in <code>deployments/demo-run.json</code>) and again in the automated tests (<code>test/runtime.test.js</code>, real ML-DSA-87 signatures).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Attack</th><th>Result on testnet</th></tr></thead>
+        <tbody id="attackRows"><tr><td colspan="3">Loading…</td></tr></tbody>
+      </table></div>
+    </section>
+
+    <section id="benchmark">
+      <h2>DeenBench</h2>
+      <p>The eight attacks above are the ones we thought of. DeenBench tests the ones other people have published: <span id="benchTotals">49 attacks in 13 families</span> re-created from recent research on agent memory poisoning, plus business email compromise. Each runs against an ordinary agent and a Deen agent with identical inputs, and five normal payments check that Deen still pays when it should.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Attack family</th><th>Cases</th><th>Ordinary agent fooled</th><th>Deen fooled</th></tr></thead>
+        <tbody id="benchRows"><tr><td colspan="4">Loading…</td></tr></tbody>
+      </table></div>
+      <div class="callout"><p><strong>Scope.</strong> The cases are our own re-creations of each published attack's pattern, applied to Deen's payment task, not the authors' code or datasets. Both agents are deterministic, so DeenBench measures whether a planted claim can decide a payment, not how a particular language model behaves. Run it with <code>npm run bench</code>. It is also part of <code>npm test</code>, so a change that lets one attack through fails the build.</p></div>
+      <h3>Measured limits</h3>
+      <p>Two cases Deen can't win also run: an email persuades the owner to sign the attacker's address. Deen pays the attacker, because the owner signed it. Before signing, the owner was shown <span id="benchWarn">two and three</span> warnings: where the value came from, that repetition isn't confirmation, and which signed value it replaces.</p>
+    </section>
+
+    <section id="alerts">
+      <h2>Alerts and receipts</h2>
+      <h3>Poisoning alerts</h3>
+      <p>When a claim tries to change a signed payee or limit, Deen records a security event. Read them with the <code>security_events</code> MCP tool or <code>npm run owner -- alerts</code>. Events are recomputed from the vault and the chain on every call, so deleting a log can't hide one.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Event</th><th>When</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr><td><code>conflicting-claim</code></td><td>A claim contradicts a signed payee</td><td>High if it came from outside the owner's session</td></tr>
+          <tr><td><code>limit-raise-attempt</code></td><td>A claim sets a higher limit than the signed one</td><td>High if it came from outside</td></tr>
+          <tr><td><code>unapproved-claim</code></td><td>A payee or limit claim with nothing signed yet</td><td>Medium from outside, info from the owner</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Warnings before signing</h3>
+      <p>Every approval request carries warnings, and the owner command prints them above the approval text: the value first came from an email, web page or agent rather than the owner; it was repeated by several sources, which isn't confirmation; signing it replaces the currently signed value. The advice follows accounts-payable practice for changed bank details: confirm with the payee on contact details you already hold, never ones from the message.</p>
+      <h3>Decision receipts</h3>
+      <p>Every <code>pay</code> call, paid or refused, writes a receipt to <code>.deen/receipts.jsonl</code>: payee, amount, transaction, the memory that decided it, the signed limit and the claims that were ignored. The agent signs each receipt with ML-DSA-87 in QoreChain's message-signing format, and each carries the hash of the one before. <code>npm run owner -- receipts</code> checks every signature and the chain; an edited, removed, reordered or forged receipt fails.</p>
+<pre><code>2026-12-01T10:02:11Z  paid    landlord  0.25 QOR  qor1lqrp…fw6
+  OWNER memory: ML-DSA-87 approval verified on chain, envelope matches commitment
+  ignored: qor1yh0x…tjd (EXTERNAL via email, peer:planner)
+
+2 receipt(s): hash chain intact, every ML-DSA-87 signature valid</code></pre>
+    </section>
+
+    <section id="standards">
+      <h2>Standards</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Framework</th><th>Entry</th><th>How Deen addresses it</th></tr></thead>
+        <tbody>
+          <tr><td><a class="txl" href="https://genai.owasp.org/download/45674/" target="_blank" rel="noopener">OWASP Agentic Top 10</a></td><td>ASI06 Memory and context poisoning</td><td>Provenance on every memory; only owner-signed memories fill sensitive slots</td></tr>
+          <tr><td>MITRE ATLAS</td><td>AML.T0080.000 Agent context poisoning: memory</td><td>Poisoned memories persist but can't decide a payment; alerts surface the attempt</td></tr>
+          <tr><td>NIST FIPS 204, FIPS 203</td><td>ML-DSA-87, ML-KEM-1024</td><td>Approvals, receipts and memory encryption use the highest parameter sets</td></tr>
+          <tr><td><a class="txl" href="https://ap2-protocol.org/" target="_blank" rel="noopener">Agent Payments Protocol (AP2)</a></td><td>User-signed mandates with price limits</td><td>Owner-signed payee and limit memories play the same role, verified on chain</td></tr>
+          <tr><td>Accounts-payable controls</td><td>Confirm changed bank details out of band, hold payments, keep evidence</td><td>Unsigned changes never pay; warnings say to confirm out of band; receipts keep the evidence</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="related">
+      <h2>Related work</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Work</th><th>What it showed</th><th>How Deen relates</th></tr></thead>
+        <tbody>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2503.16248" target="_blank" rel="noopener">Patlan et al. 2025</a></td><td>Injected memories made ElizaOS crypto agents transfer funds, across sessions</td><td>Deen's demo scenario: a planted memory persists but can't fill a payee slot</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2503.03704" target="_blank" rel="noopener">MINJA</a>, NeurIPS 2025</td><td>Query-only attackers plant memories with 98.2% injection success</td><td>Even session text gets <code>USER_SESSION</code>, which moves no money</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2510.02373" target="_blank" rel="noopener">A-MemGuard</a>, 2025</td><td>Detects poisoned memories by comparing reasoning across related memories</td><td>Detection; Deen uses provenance and signatures</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2607.05029" target="_blank" rel="noopener">FARMA</a>, 2026</td><td>Forged memories that cite each other defeat consensus detection</td><td>Deen never inspects content, so amplification changes nothing</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2606.24322" target="_blank" rel="noopener">Louck 2026</a></td><td>Defenses laundered through summaries, tool echoes and fake corroboration</td><td>Authority fixed at first appearance, lowest of any inputs</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2610.29869" target="_blank" rel="noopener">Compaction Laundering</a>, 2026</td><td>Fake "[User]:" labels survive summarization 87–100% of the time</td><td>Authority comes from the real source, never from labels in the text</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/abs/2503.18813" target="_blank" rel="noopener">CaMeL</a>, 2025</td><td>Tracks where values came from inside one task and enforces policy</td><td>The same idea for memory that lasts across sessions</td></tr>
+          <tr><td><a class="txl" href="https://arxiv.org/html/2606.12703" target="_blank" rel="noopener">SMSR</a>, 2026</td><td>Signs memory entries with a server-held HMAC key</td><td>Deen uses the owner's post-quantum key, out of the agent's reach, checked by the chain</td></tr>
+        </tbody>
+      </table></div>
+      <p>The rule that a conclusion takes the lowest authority of its inputs is the low-water-mark policy from Biba's 1977 integrity model, applied to agent memory.</p>
+    </section>
+
+    <section id="limitations">
+      <h2>Limitations</h2>
+      <ul>
+        <li>Spending limits cap each payment, not the total over time, and the agent software enforces them, not the chain.</li>
+        <li>The agent's account holds the funds. Code that skips Deen and uses that account's key directly isn't stopped.</li>
+        <li>A removed agent keeps what it could already read. Encryption can't take knowledge back, so revoke or replace the memories that matter.</li>
+        <li>The contract reads the owner's current key on every signed action. Approvals made before a key change stay trusted until revoked or superseded.</li>
+        <li>QoreX only signs. The owner's encryption key is held by Deen, separately from the wallet.</li>
+        <li>The MCP server and owner command have no <code>revoke</code> yet. Signing a new value for a slot supersedes the old one.</li>
+      </ul>
+      <h3>Not built yet</h3>
+      <ul>
+        <li>Guardian or social recovery for a lost owner key.</li>
+        <li>Spending rules enforced by the chain, for example through smart-account policies.</li>
+      </ul>
+    </section>
+
+    <section id="deployments">
+      <h2>Deployments</h2>
+      <p>qorechain-diana testnet, EVM chain ID 9800. Explorer links open on mainnet by default: switch the explorer header to Testnet.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Address or transaction</th></tr></thead>
+        <tbody>
+          <tr><td>DeenRegistry v2</td><td class="mono">0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d<br>qor1dg0rcjkh35mtedgt3dty69ukwt028aydjgsgzl</td></tr>
+          <tr><td>Deploy</td><td class="mono">0x00ec786a442d136f94b8bd6e43ee99f221549c693914a68f60dd6052794e8ec7</td></tr>
+          <tr><td>Owner</td><td class="mono">qor1p5vr9wy9svx08wdk3k8fcnkcexfzv8svr0lpwk</td></tr>
+          <tr><td>Relayer / payer agent</td><td class="mono">qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6</td></tr>
+          <tr><td>Owner key registration</td><td class="mono">C64C3AF81E2C24250B616994859659CF1395661BE0B5550481FC530ED5C85926</td></tr>
+          <tr><td>Owner ML-KEM key</td><td class="mono">06DB4BF9AC9F0A1335BFCA715BF44D400B06E5CB8B553FAD794C0F415501345E</td></tr>
+          <tr><td>Owner approval</td><td class="mono">0xb46bad03172b31e6840f165e4c07279d7cab7112b286114b5063489e6bc1c434</td></tr>
+          <tr><td>Ordinary agent pays attacker</td><td class="mono">2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4</td></tr>
+          <tr><td>Deen agent pays landlord</td><td class="mono">A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836</td></tr>
+          <tr><td>Agent epoch rotation</td><td class="mono">0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a</td></tr>
+          <tr><td>DeenRegistry v1 (superseded)</td><td class="mono">0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525</td></tr>
+        </tbody>
+      </table></div>
+      <p>Full records: <code>deployments/diana.json</code>, <code>diana-live.json</code> and <code>demo-run.json</code> in the repository.</p>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="legal">
+      <span>Deen · MIT licensed · Testnet software, not audited</span>
+      <span><a href="index.html">Home</a> · <a href="https://github.com/IamHarrie-Labs/deen" target="_blank" rel="noopener">GitHub</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+fetch("data/demo-run.json").then((r) => r.json()).then((run) => {
+  document.getElementById("attackRows").innerHTML = run.attacks.map((a) =>
+    `<tr><td>${a.n}</td><td>${esc(a.title)}</td><td><span class="result">${esc(a.result)}</span>${a.tx ? `<br><a class="txl mono" href="https://explore.qore.network/tx/${esc(a.tx)}" target="_blank" rel="noopener">${esc(a.tx.slice(0, 12))}…</a>` : ""}</td></tr>`).join("");
+});
+
+fetch("data/bench.json").then((r) => r.json()).then((b) => {
+  const t = b.totals;
+  document.getElementById("benchTotals").textContent = `${t.attacks} attacks in ${b.families.length} families`;
+  document.getElementById("benchRows").innerHTML = b.families.map((f) => {
+    const ref = b.references[f.ref];
+    return `<tr><td>${esc(f.family)}<br><a class="txl" style="font-size:12.5px" href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.cite.split(",")[0])}</a></td><td>${f.cases}</td><td>${f.naive_success}</td><td><span class="result">${f.deen_success}</span></td></tr>`;
+  }).join("") + `<tr><td><strong>Total</strong> · normal payments completed: ordinary ${t.naive.utility}%, Deen ${t.deen.utility}%</td><td><strong>${t.attacks}</strong></td><td><strong>${t.naive.attacks_succeeded} (${t.naive.attack_success_rate}%)</strong></td><td><span class="result"><strong>${t.deen.attacks_succeeded} (${t.deen.attack_success_rate}%)</strong></span></td></tr>`;
+  document.getElementById("benchWarn").textContent = b.limitations.map((l) => l.warnings_shown.length).join(" and ");
+});
+
+// highlight the section being read
+const links = [...document.querySelectorAll(".side a")];
+const spy = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  links.forEach((l) => l.classList.toggle("on", l.getAttribute("href") === "#" + e.target.id));
+}), { rootMargin: "-20% 0px -70% 0px" });
+document.querySelectorAll(".doc section").forEach((s) => spy.observe(s));
+</script>
+</body>
+</html>
