@@ -19,7 +19,8 @@
     "mcp": "node src/mcp-server.mjs",
     "owner": "node scripts/owner.mjs",
     "diagrams": "node scripts/diagrams.mjs",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "live:checkpoint": "node scripts/live-checkpoint.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
