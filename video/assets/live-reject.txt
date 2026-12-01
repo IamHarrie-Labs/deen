@@ -1,0 +1,23 @@
+Rejected: BadSignature
+pqcVerify checked the signature against the ML-DSA-87 key the chain holds for the owner. It didn't match, so nothing was recorded.
+block
+11,086,252
+slot
+payee:landlord
+source
+EXTERNAL (Deen's label for any message like this)
+
+For this to count, the owner would have to sign this exact text with their ML-DSA-87 key. The text below came from the contract's signingText just now:
+
+Deen approval
+action: approve
+slot: payee:landlord
+memory: 0x604db4f5376448f2af110292290937c99835cddb4ac3a5fdcb40f12a3f030326
+commitment: 0xb505e3a1a896a13d09c5b74948a70ca3e6735b871546dfaa53a27b42631fc692
+owner: 0x0d1832b885830cf3b9b68d8e9c4ed8c992261e0c
+registry: 0x6a1e3c4ad78d36bcb50b8b564d179672dea3f48d
+chain: 9800
+nonce: 6
+expires: 1796130112
+
+This was a read-only eth_call, so it wrote nothing and cost nothing. The chain ran the same checks a real transaction would. The signature was 4,627 random bytes, the size of a real one. Your message never left your browser; only its SHA-256 hash went into the call.

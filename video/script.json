@@ -1,0 +1,18 @@
+{
+  "voice": "en-US-EmmaNeural",
+  "rate": "+8%",
+  "pitch": "+2Hz",
+  "gap": 0.45,
+  "scenes": [
+    { "id": "hook", "say": "Your AI agent just paid a scammer. And honestly? It did exactly what it was told." },
+    { "id": "problem", "say": "Agents remember things now, and some of them can move money. So one email says, your landlord has a new account. The agent saves it. Next month, the rent goes straight to the scammer. Researchers at Princeton already did this to real crypto agents." },
+    { "id": "meet", "say": "This is Deen. Memory for AI agents that can't be talked into paying the wrong person." },
+    { "id": "rule", "say": "Your agent can remember anything. Deen just never forgets who said it. You, the agent, another agent, or some random email. But the slots that move money only open for one thing. Your signature. Post quantum, M L D S A eighty seven. The agent can't fake it, and neither can a prompt injection." },
+    { "id": "chain", "say": "And QoreChain checks it on chain. The p q c Verify precompile tests every approval against the key the chain already has for you. Memories are sealed with QoreSeal, so the chain only ever sees salted hashes." },
+    { "id": "proof", "say": "So I ran the attack on testnet. Same poisoned email, two agents. The ordinary one paid the attacker. Deen paid the landlord." },
+    { "id": "live", "say": "And you can try it yourself. The site reads the registry live from testnet. Type a fake address, send it with a forged signature, and boom. Rejected. Bad signature." },
+    { "id": "mcp", "say": "It plugs straight into Claude through MCP. And the pay tool doesn't even take an address. The agent says landlord. Deen fills in the one you signed." },
+    { "id": "bench", "say": "Forty nine real attacks. A normal memory agent fell for all forty nine. Deen fell for zero." },
+    { "id": "outro", "say": "Deen. Open source, live on testnet. Go try to break it." }
+  ]
+}

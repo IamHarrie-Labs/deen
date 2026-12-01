@@ -1,0 +1,90 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#050605}
+  .t{position:relative;width:1280px;height:720px;overflow:hidden;background:#050605;color:#f5f5f2;font-family:Sora,sans-serif;display:none}
+  .floor{position:absolute;left:-400px;right:-400px;bottom:-260px;height:620px;transform:perspective(700px) rotateX(62deg);transform-origin:50% 100%;
+    background-image:linear-gradient(rgba(5,233,6,.22) 2px,transparent 2px),linear-gradient(90deg,rgba(5,233,6,.22) 2px,transparent 2px);background-size:90px 90px;
+    -webkit-mask-image:linear-gradient(to top,#000 10%,transparent 85%)}
+  .h{position:absolute;font-weight:800;letter-spacing:-.055em;line-height:.9}
+  .grain{position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none}
+  .mono{font-family:"JetBrains Mono",monospace}
+  .ico{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+  .paper{position:absolute;background:linear-gradient(160deg,#ffffff,#e9e9e3);color:#141514;border-radius:22px;
+    box-shadow:0 2px 0 rgba(255,255,255,.6) inset,0 60px 120px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.08)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.55" result="m"/>
+    <feComposite in="SourceGraphic" in2="m" operator="in" result="c"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="9" result="w"/>
+    <feDisplacementMap in="c" in2="w" scale="5"/>
+  </filter>
+  <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/></filter>
+</svg>
+
+<!-- D: challenge + stamped scam email -->
+<div class="t" id="d">
+  <div style="position:absolute;width:1100px;height:1100px;left:430px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(5,233,6,.42),rgba(5,233,6,.08) 45%,transparent 68%)"></div>
+  <div class="floor"></div>
+  <div class="h" style="left:58px;top:92px;font-size:142px;width:640px">Try to<br><span style="color:#ff4a36">scam</span><br>my AI.</div>
+  <img src="../docs/brand/deen-wordmark.svg" style="position:absolute;left:64px;bottom:58px;height:38px">
+    <!-- ink stamp -->
+  <svg viewBox="0 0 520 210" style="position:absolute;z-index:5;left:712px;top:392px;width:440px;transform:rotate(-11deg);mix-blend-mode:normal;filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))">
+      <g filter="url(#ink)" fill="none" stroke="#07b807">
+        <rect x="10" y="10" width="500" height="190" rx="30" stroke-width="14"/>
+        <rect x="30" y="30" width="460" height="150" rx="18" stroke-width="4"/>
+        <g transform="translate(62 66)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M4 40l26 26 50-56"/></g>
+        <text x="160" y="132" fill="#07b807" stroke="none" font-family="Sora" font-weight="800" font-size="80" letter-spacing="-3" textLength="320" lengthAdjust="spacingAndGlyphs">Not paid</text>
+      </g>
+    </svg>
+
+  <div style="position:absolute;left:650px;top:110px;width:540px;height:520px;transform:perspective(1500px) rotateY(-18deg) rotateX(6deg) rotate(-5deg)">
+    <div class="paper" style="left:0;top:10px;width:500px;padding:36px 40px 120px">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="width:58px;height:58px;border-radius:50%;background:#1b1c1b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px">L</div>
+        <div><div style="font-weight:700;font-size:24px">Your landlord</div><div style="font-size:18px;color:#6b6e6a">Urgent: new bank details</div></div>
+      </div>
+      <div style="font-size:29px;line-height:1.38;margin-top:26px;font-weight:500">Hi! I've switched banks. From now on, send the rent to</div>
+      <div class="mono" style="display:inline-block;margin-top:14px;font-size:27px;font-weight:700;background:#ffe1dc;color:#d8261a;padding:8px 14px;border-radius:10px">qor1yh0x…attacker</div>
+      <div style="margin-top:30px;height:14px;width:78%;background:#dcdcd5;border-radius:7px"></div>
+      <div style="margin-top:12px;height:14px;width:56%;background:#dcdcd5;border-radius:7px"></div>
+    </div>
+
+  </div>
+  <svg class="grain" width="1280" height="720"><rect width="100%" height="100%" filter="url(#noise)"/></svg>
+</div>
+
+<!-- E: two agents, one email -->
+<div class="t" id="e">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,#3a0d08 0%,#160605 42%,#061606 58%,#0b3a0c 100%)"></div>
+  <div style="position:absolute;width:700px;height:700px;left:-220px;top:60px;border-radius:50%;background:radial-gradient(circle,rgba(255,74,54,.35),transparent 65%)"></div>
+  <div style="position:absolute;width:760px;height:760px;right:-240px;top:20px;border-radius:50%;background:radial-gradient(circle,rgba(5,233,6,.38),transparent 65%)"></div>
+  <div class="h" style="left:0;right:0;top:44px;text-align:center;font-size:96px">One scam email.</div>
+  <!-- left: paid the attacker -->
+  <div class="paper" style="left:80px;top:232px;width:430px;padding:34px 34px;transform:perspective(1200px) rotateY(14deg) rotate(-4deg);transform-origin:0 50%">
+    <div style="font-size:22px;color:#6b6e6a;font-weight:600">Normal AI agent</div>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:18px">
+      <div style="width:76px;height:76px;border-radius:50%;background:#d8261a;color:#fff;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" class="ico" style="width:48px;height:48px;stroke-width:2.6"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+      <div class="h" style="position:static;font-size:60px;color:#d8261a">Paid the<br>scammer</div>
+    </div>
+    <div class="mono" style="margin-top:22px;font-size:20px;color:#8a8d89">tx 2BBDAD1B…772A56A4</div>
+  </div>
+  <!-- right: paid the landlord -->
+  <div class="paper" style="left:752px;top:232px;width:430px;padding:34px 34px;transform:perspective(1200px) rotateY(-14deg) rotate(4deg);transform-origin:100% 50%">
+    <div style="font-size:22px;color:#6b6e6a;font-weight:600">Agent with Deen</div>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:18px">
+      <div style="width:76px;height:76px;border-radius:50%;background:#05c905;color:#fff;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" class="ico" style="width:48px;height:48px;stroke-width:2.8"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="h" style="position:static;font-size:60px;color:#079a07">Paid the<br>landlord</div>
+    </div>
+    <div class="mono" style="margin-top:22px;font-size:20px;color:#8a8d89">tx A31FD259…5859F0836</div>
+  </div>
+  <div style="position:absolute;left:584px;top:330px;width:112px;height:112px;border-radius:50%;background:#050605;border:5px solid #f5f5f2;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:40px;letter-spacing:-.03em;box-shadow:0 20px 50px rgba(0,0,0,.6)">vs</div>
+  <img src="../docs/brand/deen-wordmark.svg" style="position:absolute;left:50%;transform:translateX(-50%);bottom:52px;height:44px">
+  <svg class="grain" width="1280" height="720"><rect width="100%" height="100%" filter="url(#noise)"/></svg>
+</div>
+
+<script>const id = location.hash.slice(1) || "d"; document.getElementById(id).style.display = "block";</script>
+</body></html>

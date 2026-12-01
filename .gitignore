@@ -6,3 +6,8 @@ artifacts/
 cache/
 types/
 .deen/
+
+# video build output
+video/build/
+video/*.mp4
+video/thumbnail-*.jpg
