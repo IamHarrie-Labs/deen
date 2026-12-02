@@ -29,10 +29,6 @@ plant as many messages as they like. None of them can move your money.
 
 Built for the QoreChain **Build Before Q-Day** hackathon, Encrypted Apps category.
 
-> [!IMPORTANT]
-> Deen is hackathon software on the qorechain-diana testnet. It has not been audited. Please don't
-> use it with real funds.
-
 ## For judges
 
 Each line of the jury's rubric, and where to check it in a minute or less. Every transaction is on
