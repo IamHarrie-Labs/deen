@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 79 passing" src="https://img.shields.io/badge/tests-79%20passing-138a44">
+  <img alt="Tests: 82 passing" src="https://img.shields.io/badge/tests-82%20passing-138a44">
   <img alt="DeenBench: 0 of 49 attacks" src="https://img.shields.io/badge/DeenBench-0%20of%2049%20attacks%20got%20through-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
@@ -32,6 +32,28 @@ Built for the QoreChain **Build Before Q-Day** hackathon, Encrypted Apps categor
 > [!IMPORTANT]
 > Deen is hackathon software on the qorechain-diana testnet. It has not been audited. Please don't
 > use it with real funds.
+
+## For judges
+
+Each line of the jury's rubric, and where to check it in a minute or less. Every transaction is on
+the qorechain-diana testnet.
+
+| Rubric | What to look at | Proof |
+| --- | --- | --- |
+| **It works** (25%) | The same poisoned email, two agents: the ordinary one pays the attacker, Deen pays the landlord | [`2BBDAD1B…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4) attacker paid, [`A31FD259…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836) landlord paid |
+| | Claude-style MCP session: scam email remembered, over-limit `pay` refused, rent paid in fUSD from the owner's smart account, then confirmed by QoreChain's own MCP server | [`DEE99885…`](https://explore.qore.network/tx/DEE998857DE1D4247856479C3F86836F6BB9848D7054B3C4A4A563AAFEE3E024), [`05BB7E6A…`](https://explore.qore.network/tx/05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D), full log in [`deployments/mcp-run.json`](deployments/mcp-run.json) |
+| | Try it yourself: forge an approval in your browser and watch the registry reject it | [Live panel](https://iamharrie-labs.github.io/deen/#live) |
+| | `npm test`: 82 tests, real ML-DSA-87 and ML-KEM-1024, no mocks of the crypto | [Getting started](#getting-started) |
+| **QoreChain tech, in the repo and on chain** (25%) | `pqcVerify` and `pqcKeyStatus` called from Solidity on every approval | [`contracts/DeenRegistry.sol`](contracts/DeenRegistry.sol), approval `0xb46bad03…` |
+| | QoreSeal ML-KEM-1024 vault, recipient cards checked against the chain's key registry | [Sealing lab](https://iamharrie-labs.github.io/deen/#seal) in your browser |
+| | Smart account: the agent's session key spends from the owner's account under a chain-enforced rule | [Limits the chain enforces](#limits-the-chain-enforces) |
+| | Also used: QoreSign, QoreX (wallet mock), qorechain-pqc, QoreScan, `@qorechain/mcp`, PQC key registration with proof of possession, scoped EVM windows, fUSD | [Deployments](#deployments) |
+| **PQ correctness and security** (20%) | A stolen agent key that skips Deen entirely, refused by the chain over the per-payment and daily caps, in QOR and fUSD | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162), [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED), [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7) |
+| | Eight attacks on testnet, 49 published attack patterns in DeenBench, 0 got through | [Attack results](#attack-results-on-testnet), [DeenBench](#deenbench) |
+| | CycloneDX CBOM of everything Deen relies on, from QoreScan | [Cryptographic inventory](#cryptographic-inventory) |
+| | What Deen does not protect, stated plainly | [Outside what Deen protects](#outside-what-deen-protects) |
+| **Originality** (15%) | Agent-memory poisoning is a documented attack (Princeton's ElizaOS study, MINJA). Deen makes authority come from who said it, and lets only owner-signed memories move money | [Why this matters](#why-this-matters), [Related research](#related-research) |
+| **Clarity, UX and docs** (15%) | One picture, a website, a docs page, and the AI usage write-up | [Deen in one picture](#deen-in-one-picture), [website](https://iamharrie-labs.github.io/deen/), [`AI_USAGE.md`](AI_USAGE.md) |
 
 ## Contents
 
@@ -547,6 +569,7 @@ qorechain-diana testnet, EVM chain ID 9800.
 | Spending rule extended to fUSD (50 per payment, 100 per day) | `82A5D8E936C6C20B5507D8DD5C4D6CA93A42F95192FE27ECAB3F84EE8F33EA2C` |
 | MCP session: owner approves `limit:landlord` = 50 fUSD | `0xa3a6fef7a30c72c913013b3b1d280d3398291cc6345fffd709109e3ee6d6053d` |
 | MCP `pay`: 50 fUSD rent from the owner's smart account | `DEE998857DE1D4247856479C3F86836F6BB9848D7054B3C4A4A563AAFEE3E024` |
+| MCP `pay`: 50 fUSD, confirmed by QoreChain's MCP server (`onchain.confirmed: true`) | `05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D` |
 | Agent epoch rotation | `0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a` |
 | DeenRegistry v1 (superseded) | `0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525` |
 
@@ -657,6 +680,16 @@ Claude Code: `claude mcp add deen -- node /path/to/deen/src/mcp-server.mjs`
   value, any warnings and the approval text, and asks for a typed `yes`. It refuses to run without
   an interactive terminal, so the agent can't drive it.
 
+### A second opinion from QoreChain's MCP server
+
+After `pay` broadcasts, Deen starts QoreChain's own read-only MCP server ([`@qorechain/mcp`](https://www.npmjs.com/package/@qorechain/mcp))
+and asks it for the transaction with `get_transaction`. The `pay` result reports `onchain.confirmed`
+only if the transaction succeeded, the smart-account execution inside it wasn't refused, the amount
+and token are the ones Deen meant to send, and the transaction carried a hybrid secp256k1 + ML-DSA-87
+signature. That server never signs, holds keys or broadcasts, so it adds a check without adding any
+power (`src/chain-check.mjs`). Recorded in `deployments/mcp-run.json`: payment
+`05BB7E6A…` came back confirmed at block 11,156,761.
+
 ### Spending limits
 
 Through MCP, `pay` also needs a signed `limit:<payee>` memory, written as
@@ -717,6 +750,7 @@ src/
   alerts.mjs                poisoning alerts and approval warnings
   receipts.mjs              signed, hash-chained decision receipts
   smart-account.mjs         session key and chain-enforced spending rule on the owner's account
+  chain-check.mjs           second opinion on every payment from QoreChain's MCP server
   registry.mjs              registry client and approval text
   store.mjs                 persistent vault file
   amount.mjs                QOR amount parsing
@@ -840,7 +874,7 @@ allowlist on chain to go with the amount limits.
 | Live panel on the website | Public; reads the registry and rejects forged approvals on chain in the visitor's browser |
 | Sealing lab on the website | Public; seals to the owner's and agent's registered ML-KEM-1024 keys in the visitor's browser, after checking their cards against the chain |
 | Epoch-key vault | Tested against all eight attacks; measured with `npm run scale`. The recorded testnet runs used `MemoryVault`. |
-| Automated tests | 79 passing, including DeenBench (49 published attack patterns, 0 got through) |
+| Automated tests | 82 passing, including DeenBench (49 published attack patterns, 0 got through) |
 | MCP server and spending limits | Recorded on testnet: a poisoned email, two owner approvals, an over-limit `pay` refused and the rent paid from the owner's smart account (`deployments/mcp-run.json`). |
 | QoreX approval flow | Built and tested with QoreChain's official QoreX wallet mock. QoreX itself can't sign messages yet, so recorded runs use QoreSign `pqSign` over the same message bytes. |
 | Chain-enforced spending limits | Recorded on testnet: a stolen session key skipping Deen is refused over the per-payment and daily caps, in QOR and in fUSD |

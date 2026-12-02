@@ -438,6 +438,44 @@
           "signed": true
         }
       }
+    },
+    {
+      "at": "2026-12-02T16:39:16.898Z",
+      "step": "confirmed",
+      "why": "pay 50 fUSD; QoreChain's own MCP server then reads the transaction back (onchain)",
+      "tool": "pay",
+      "args": {
+        "payee": "landlord",
+        "amount": "50",
+        "token": "fUSD"
+      },
+      "isError": false,
+      "result": {
+        "paid": true,
+        "amount": "50",
+        "token": "fUSD",
+        "to": "qor1fj7lemsw6pkse4l79vr8gszxw3ret9dyx8l2v5",
+        "tx": "05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D",
+        "authority": "OWNER",
+        "limit": "50 fUSD",
+        "because": "OWNER memory: ML-DSA-87 approval verified on chain, envelope matches commitment",
+        "ignored_claims": [
+          "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0 (EXTERNAL via email)"
+        ],
+        "receipt": {
+          "hash": "0x15e52a9f5296075b51c2cafcddfc672216422b5454a2ac37441db5c9233c7ccf",
+          "signed": true
+        },
+        "onchain": {
+          "confirmed": true,
+          "by": "@qorechain/mcp get_transaction",
+          "height": "11156761",
+          "time": "2026-12-02T16:39:08Z",
+          "signature": "Hybrid secp256k1 + ML-DSA-87 (FIPS 204) signature.",
+          "explorer": "https://explore.qore.network/tx/05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D",
+          "problems": []
+        }
+      }
     }
   ]
 }

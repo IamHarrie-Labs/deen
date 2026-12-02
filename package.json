@@ -31,6 +31,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@noble/post-quantum": "^0.7.1",
+    "@qorechain/mcp": "^0.1.1",
     "@qorechain/pqc": "^0.2.3",
     "@qorechain/qoreseal": "^0.1.0",
     "@qorechain/qoresign": "^0.2.0",

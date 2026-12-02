@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fetchAuthNonce } from "@qorechain/sdk";
 import { loadSessionKey, smartAccountPayFn } from "./smart-account.mjs";
 import { tokenOf } from "./amount.mjs";
+import { qorechainMcp } from "./chain-check.mjs";
 import { context, DATA } from "../scripts/lib/context.mjs";
 import { sendNative, bankSendMsg } from "../scripts/lib/chain.mjs";
 
@@ -37,7 +38,9 @@ async function connect() {
     return send(to, amount, token);
   };
   const receipts = receiptLog({ path: join(DATA, "receipts.jsonl"), signer: c.relayer.pqc, chainId: c.chainId, registry: c.registry.address, owner: c.owner.evm, agent: c.relayer.cosmos });
-  return createTools({ store: c.store, keys: c.keys, registry: c.registry, ownerEvm: c.owner.evm, payFn, approvals, receipts });
+  const qorechain = qorechainMcp({ network: "testnet" });
+  process.stdin.once("end", () => qorechain.close());
+  return createTools({ store: c.store, keys: c.keys, registry: c.registry, ownerEvm: c.owner.evm, payFn, approvals, receipts, confirmTx: qorechain.confirmTx });
 }
 
 // Connect to the chain on the first tool call, so the MCP handshake never waits on the network.

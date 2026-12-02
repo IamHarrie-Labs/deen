@@ -14,7 +14,7 @@ import { securityEvents, approvalWarnings, trustedValue } from "./alerts.mjs";
 
 export { parseQor };
 
-export function createTools({ store, keys, registry, ownerEvm, payFn, approvals, receipts }) {
+export function createTools({ store, keys, registry, ownerEvm, payFn, approvals, receipts, confirmTx }) {
   const agentFor = (vault) => new DeenAgent({ name: "mcp", vault, keys, payFn, registry, ownerEvm, requireLimit: true });
 
   /** Newest record per (slot, value): it carries every source seen so far. */
@@ -80,10 +80,13 @@ export function createTools({ store, keys, registry, ownerEvm, payFn, approvals,
       const amountUqor = parseQor(shown);
       const r = await agentFor(store.load()).pay({ payee, amountUqor, token: sym });
       const receipt = receipts?.record({ payee, amountUqor, token: sym, result: r });
+      // a second, independent read of the transaction (QoreChain's own MCP server, see chain-check.mjs)
+      const onchain = r.paid && confirmTx ? await confirmTx(r.tx, { amount: amountUqor.toString(), denom: tokenOf(sym).denom }) : undefined;
       return {
         paid: r.paid, ...(amount_qor !== undefined ? { amount_qor } : { amount }), token: sym, to: r.address, tx: r.tx, authority: r.paid ? "OWNER" : null,
         limit: r.limit ?? null, because: r.because, ignored_claims: r.ignored,
         receipt: receipt ? { hash: receipt.hash, signed: !!receipt.signature } : undefined,
+        onchain,
       };
     },
 
