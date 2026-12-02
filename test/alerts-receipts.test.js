@@ -12,7 +12,8 @@ import { createTools } from "../src/mcp-tools.mjs";
 import { terminalApprovals } from "../src/approvals.mjs";
 import { fileStore } from "../src/store.mjs";
 import { DeenAgent } from "../src/agent.mjs";
-import { receiptLog, verifyReceipts } from "../src/receipts.mjs";
+import { mldsa87 } from "@qorechain/pqc";
+import { receiptLog, verifyReceipts, canonical } from "../src/receipts.mjs";
 import { FakeRegistry } from "./helpers/fake-registry.mjs";
 
 const CHAIN = "qorechain-diana";
@@ -136,5 +137,15 @@ describe("signed decision receipts", () => {
 
     writeFileSync(t.receiptsPath, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
     assert.equal(t.receipts.verify().ok, true);
+  });
+
+  it("receipt signatures are the same bytes in qorechain-pqc and QoreSign", async () => {
+    await t.tools.pay({ payee: "landlord", amount_qor: "0.25" });
+    const [r] = t.receipts.all();
+    const { hash, signature, ...body } = r;
+    const msg = messagePqSignBytes(r.chain_id, canonical(body));
+    // deterministic ML-DSA-87: both libraries produce the identical signature for the same key and message
+    assert.equal("0x" + Buffer.from(pqSign(t.agentPq.secretKey, msg)).toString("hex"), signature);
+    assert.ok(mldsa87.verify(t.agentPq.publicKey, msg, Uint8Array.from(Buffer.from(signature.slice(2), "hex"))));
   });
 });

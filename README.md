@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 69 passing" src="https://img.shields.io/badge/tests-69%20passing-138a44">
+  <img alt="Tests: 70 passing" src="https://img.shields.io/badge/tests-70%20passing-138a44">
   <img alt="DeenBench: 0 of 49 attacks" src="https://img.shields.io/badge/DeenBench-0%20of%2049%20attacks%20got%20through-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
@@ -342,6 +342,26 @@ is paid. Planted claims stay in memory as `EXTERNAL`, and `recall` lists them as
 - **Total spend.** Limits cap each payment, not the total over time, and the runtime enforces them,
   not the chain.
 
+### Cryptographic inventory
+
+`npm run cbom` runs [QoreScan](https://www.npmjs.com/package/@qorechain/qorescan) over everything
+Deen depends on: `DeenRegistry.sol`, the testnet's live PQC settings, the owner's and the agent's
+on-chain keys, and the TLS endpoints the agent talks to. It writes a CycloneDX 1.6 CBOM to
+[`security/cbom.json`](security/cbom.json) and a crypto-agility draft to
+[`security/agility.md`](security/agility.md). QoreScan only reads, and only public keys.
+
+What it found, in short:
+
+- Everything Deen decides with is post-quantum. Approvals are ML-DSA-87, checked by the
+  `pqcVerify` precompile against the key `pqcKeyStatus` returns. Memories are sealed with
+  ML-KEM-1024. Both accounts have an ML-DSA-87 key and an ML-KEM-1024 key on chain.
+- The chain runs native transactions in hybrid mode `required`, so the owner's and agent's
+  Cosmos transactions carry an ML-DSA-87 signature next to the secp256k1 one.
+- The classical pieces left are outside Deen's code: EVM-lane transactions are secp256k1 (the
+  relayer's registry calls go this way, and the registry checks the owner's ML-DSA-87 signature,
+  never the sender), validators sign blocks with Ed25519, and the RPC endpoints' certificates are
+  ECDSA and RSA. Their TLS key exchange is already hybrid (X25519MLKEM768).
+
 ## Attack results on testnet
 
 Each attack ran against the live contract and vault on testnet (`npm run demo`, recorded in
@@ -436,7 +456,11 @@ contact details you already have, never ones from the message.
 **Decision receipts.** Every `pay` call writes a receipt to `.deen/receipts.jsonl`, whether the
 payment went through or was refused. Each receipt names the payee, amount and transaction; the
 memory and signed limit that decided it; and the claims that were ignored. The agent signs every
-receipt with its ML-DSA-87 key, and each receipt carries the hash of the one before it.
+receipt with its ML-DSA-87 key, and each receipt carries the hash of the one before it. Signing and
+checking use [qorechain-pqc](https://www.npmjs.com/package/@qorechain/pqc) (`@qorechain/pqc`),
+QoreChain's reference ML-DSA library, which shares test vectors with its Rust, Go, Python, Java and C
+builds, so an auditor can check the log in any of those languages. A test signs the same receipt
+with qorechain-pqc and with QoreSign and gets identical bytes.
 `npm run owner -- receipts` checks every signature and the whole chain. An edited, removed,
 reordered or forged receipt fails, and `test/alerts-receipts.test.js` covers each case.
 
@@ -543,6 +567,7 @@ the approval text and the registry accepts it under the same pqVerify rule as th
 | `npm run web` | Bundles the in-browser sealing lab (`web/seal-lab.mjs`) into `docs/assets/seal-lab.js` |
 | `npm run recipients` | Writes the public recipient cards the sealing lab checks against the chain |
 | `npm run scale` | Measures both vaults for 1 to 100 agents and saves `docs/data/scale.json` |
+| `npm run cbom` | Runs QoreScan and saves the CBOM and crypto-agility draft in `security/` |
 | `npm run diagrams` | Redraws the images in this README from `docs/diagrams/src.html` |
 | `npm run brand` | Rebuilds the wordmark and favicon in `docs/brand/` |
 | `npm run live:checkpoint` | Saves the registry's event history for the website's live panel |
@@ -655,6 +680,7 @@ owner-app/                  QoreX approval page
 scripts/                    accounts, chain setup, deploy, demos, owner command, diagrams, brand
 test/                       contract, runtime, MCP, alerts, receipts and benchmark tests
 deployments/                recorded testnet runs
+security/                   QoreScan CBOM and crypto-agility draft
 docs/                       website, live panel, documentation page, diagrams and brand files
 ```
 
@@ -764,9 +790,10 @@ enforced on chain (for example through smart-account policies) as a second layer
 | Live panel on the website | Public; reads the registry and rejects forged approvals on chain in the visitor's browser |
 | Sealing lab on the website | Public; seals to the owner's and agent's registered ML-KEM-1024 keys in the visitor's browser, after checking their cards against the chain |
 | Epoch-key vault | Tested against all eight attacks; measured with `npm run scale`. The recorded testnet runs used `MemoryVault`. |
-| Automated tests | 69 passing, including DeenBench (49 published attack patterns, 0 got through) |
+| Automated tests | 70 passing, including DeenBench (49 published attack patterns, 0 got through) |
 | MCP server and spending limits | Tested, and run against testnet up to refusing unsigned claims. A payment through MCP hasn't been recorded on chain yet. |
 | QoreX approval flow | Built and tested with QoreChain's official QoreX wallet mock. QoreX itself can't sign messages yet, so recorded runs use QoreSign `pqSign` over the same message bytes. |
+| Cryptographic inventory | QoreScan CBOM in `security/cbom.json`, regenerated with `npm run cbom` |
 | Audit | None |
 
 ## Words used in this README

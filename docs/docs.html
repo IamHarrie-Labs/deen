@@ -118,7 +118,7 @@ body{background:hsl(var(--background))}
 <pre><code>git clone https://github.com/IamHarrie-Labs/deen
 cd deen
 npm install
-npm test            # 69 tests, no network needed
+npm test            # 70 tests, no network needed
 npm run bench       # DeenBench: 49 published attack patterns</code></pre>
       <p>To run against testnet, create the two accounts, fund the relayer, then register their keys:</p>
 <pre><code>npm run accounts    # owner + relayer, mnemonics saved to .env (git-ignored)
@@ -286,7 +286,7 @@ npm run owner -- init       # publish and verify the owner's recipient card</cod
       <h3>Warnings before signing</h3>
       <p>Every approval request carries warnings, and the owner command prints them above the approval text: the value first came from an email, web page or agent rather than the owner; it was repeated by several sources, which isn't confirmation; signing it replaces the currently signed value. The advice follows accounts-payable practice for changed bank details: confirm with the payee on contact details you already hold, never ones from the message.</p>
       <h3>Decision receipts</h3>
-      <p>Every <code>pay</code> call, paid or refused, writes a receipt to <code>.deen/receipts.jsonl</code>: payee, amount, transaction, the memory that decided it, the signed limit and the claims that were ignored. The agent signs each receipt with ML-DSA-87 in QoreChain's message-signing format, and each carries the hash of the one before. <code>npm run owner -- receipts</code> checks every signature and the chain; an edited, removed, reordered or forged receipt fails.</p>
+      <p>Every <code>pay</code> call, paid or refused, writes a receipt to <code>.deen/receipts.jsonl</code>: payee, amount, transaction, the memory that decided it, the signed limit and the claims that were ignored. The agent signs each receipt with ML-DSA-87 from <a class="txl" href="https://www.npmjs.com/package/@qorechain/pqc" target="_blank" rel="noopener">qorechain-pqc</a>, in QoreChain's message-signing format, and each carries the hash of the one before. <code>npm run owner -- receipts</code> checks every signature and the chain; an edited, removed, reordered or forged receipt fails.</p>
 <pre><code>2026-12-01T10:02:11Z  paid    landlord  0.25 QOR  qor1lqrp…fw6
   OWNER memory: ML-DSA-87 approval verified on chain, envelope matches commitment
   ignored: qor1yh0x…tjd (EXTERNAL via email, peer:planner)

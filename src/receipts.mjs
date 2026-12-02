@@ -1,6 +1,6 @@
 // Decision receipts. Every pay call, paid or refused, leaves a receipt that says which memory
 // decided it, which approval stood behind that memory, and which claims were ignored. The agent
-// signs each receipt with its ML-DSA-87 key, in QoreChain's message-signing format, and each one
+// signs each receipt with its ML-DSA-87 key (qorechain-pqc), in QoreChain's message-signing format, and each one
 // carries the hash of the one before, so a log cannot be edited, reordered or trimmed in the
 // middle without the break showing.
 //
@@ -9,7 +9,10 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { pqSign, pqVerify, messagePqSignBytes } from "@qorechain/qoresign";
+import { messagePqSignBytes } from "@qorechain/qoresign";
+// ML-DSA-87 itself comes from qorechain-pqc, QoreChain's reference PQC library that is byte-compatible
+// with its Rust, Go, Python, Java and C builds. QoreSign supplies the message sign-bytes format.
+import { mldsa87, batchVerify } from "@qorechain/pqc";
 
 export const RECEIPT_VERSION = "deen-receipt/1";
 
@@ -38,14 +41,16 @@ export function makeReceipt({ chainId, registry, owner, agent, payee, amountUqor
   };
   const hash = receiptHash(body);
   const signature = signer
-    ? "0x" + Buffer.from(pqSign(signer.secretKey, messagePqSignBytes(chainId, canonical(body)))).toString("hex")
+    ? "0x" + Buffer.from(mldsa87.sign(signer.secretKey, messagePqSignBytes(chainId, canonical(body)))).toString("hex")
     : null;
   return { ...body, hash, signature };
 }
 
-/** Check a list of receipts: every hash, every link to the previous one, every signature. */
+/** Check a list of receipts: every hash, every link to the previous one, then every signature in
+ *  one qorechain-pqc batchVerify pass. */
 export function verifyReceipts(receipts, publicKey) {
   let prev = null;
+  const items = [];
   for (const [i, r] of receipts.entries()) {
     const fail = (error) => ({ ok: false, count: receipts.length, index: i, error });
     if (r.v !== RECEIPT_VERSION) return fail("unknown receipt version");
@@ -53,11 +58,12 @@ export function verifyReceipts(receipts, publicKey) {
     if (receiptHash(r) !== r.hash) return fail("hash does not match the receipt's contents");
     if (publicKey) {
       if (!r.signature) return fail("unsigned receipt");
-      const sig = Uint8Array.from(Buffer.from(r.signature.slice(2), "hex"));
-      if (!pqVerify(publicKey, messagePqSignBytes(r.chain_id, canonical(bodyOf(r))), sig)) return fail("bad ML-DSA-87 signature");
+      items.push({ publicKey, message: messagePqSignBytes(r.chain_id, canonical(bodyOf(r))), signature: Uint8Array.from(Buffer.from(r.signature.slice(2), "hex")) });
     }
     prev = r.hash;
   }
+  const bad = publicKey ? batchVerify(mldsa87, items) : -1;
+  if (bad !== -1) return { ok: false, count: receipts.length, index: bad, error: "bad ML-DSA-87 signature" };
   return { ok: true, count: receipts.length, head: prev };
 }
 
