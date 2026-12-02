@@ -465,6 +465,65 @@ scene("live", "circle", (el) => {
   };
 });
 
+// 7b. seal lab
+scene("seal", "push", (el) => {
+  const id = "seal";
+  const L1 = Line(el, [["A", W(id, "a")], ["sealing", W(id, "sealing")], ["lab,", W(id, "lab")], ["right", W(id, "type")], ["in", W(id, "note")], ["your", W(id, "your")], ["browser.", W(id, "browser"), { color: "#05e906" }]], { left: 0, right: 0, top: "56px", textAlign: "center", fontSize: "62px" });
+  const L2 = Line(el, [["A", W(id, "a", 2)], ["stranger", W(id, "stranger"), { color: "#ff5a47" }], ["can't", W(id, "cant")], ["open", W(id, "open")], ["it.", W(id, "it", 1)]], { left: 0, right: 0, top: "56px", textAlign: "center", fontSize: "62px" });
+  const win = h("div", { class: "card" }, el, `
+    <div style="height:60px;border-bottom:1px solid #2a2d2a;display:flex;align-items:center;gap:12px;padding:0 24px">
+      <span style="width:16px;height:16px;border-radius:50%;background:#3a3e3a"></span><span style="width:16px;height:16px;border-radius:50%;background:#3a3e3a"></span><span style="width:16px;height:16px;border-radius:50%;background:#3a3e3a"></span>
+      <div class="mono" style="margin-left:30px;background:#0f110f;border-radius:10px;padding:8px 20px;font-size:22px;color:#c9cdc8">iamharrie-labs.github.io/deen/#seal</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;padding:34px 40px">
+      <div>
+        <div class="muted" style="font-size:24px">Your note</div>
+        <div class="ta" style="margin-top:14px;background:#0f110f;border:1px solid #2a2d2a;border-radius:14px;padding:22px 26px;font-size:30px;line-height:1.45;height:96px"></div>
+        <div class="btn" style="display:inline-block;margin-top:22px;background:#05e906;color:#0b0c0b;border-radius:12px;padding:14px 30px;font-size:28px;font-weight:600">Seal it</div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:26px">
+          <div class="r1 pill" style="position:static;background:#1d2a1d;color:#9cf59c;font-size:24px;padding:12px 22px;width:max-content">${svg("key", 'style="width:30px;height:30px"')} owner key · read from chain</div>
+          <div class="r2 pill" style="position:static;background:#1d2a1d;color:#9cf59c;font-size:24px;padding:12px 22px;width:max-content">${svg("bot", 'style="width:30px;height:30px"')} agent key · read from chain</div>
+        </div>
+      </div>
+      <div>
+        <div class="muted" style="font-size:24px;display:flex;justify-content:space-between"><span>Sealed</span><span class="green mono" style="font-size:22px">QoreSeal · ML-KEM-1024</span></div>
+        <div class="ct mono" style="margin-top:14px;background:#0f110f;border:1px solid #2a2d2a;border-radius:14px;padding:22px 26px;font-size:24px;line-height:1.55;height:262px;color:#7f857e;word-break:break-all;overflow:hidden"></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;padding:0 40px 36px">
+      <div class="o1" style="border:2px solid #ff5a4788;background:#2a1210;border-radius:16px;padding:22px 28px"><div class="muted" style="font-size:22px">Open as a stranger</div><div style="font-size:38px;font-weight:700;color:#ff5a47;margin-top:6px;display:flex;align-items:center;gap:12px">${svg("x", 'style="width:40px;height:40px;stroke-width:3"')} can't open it</div></div>
+      <div class="o2" style="border:2px solid #ff5a4788;background:#2a1210;border-radius:16px;padding:22px 28px"><div class="muted" style="font-size:22px">Flip one bit, then open</div><div style="font-size:38px;font-weight:700;color:#ff5a47;margin-top:6px;display:flex;align-items:center;gap:12px">${svg("x", 'style="width:40px;height:40px;stroke-width:3"')} won't open</div></div>
+    </div>`);
+  st(win, { left: "210px", top: "170px", width: "1500px", overflow: "hidden" });
+  const ta = win.querySelector(".ta"), btn = win.querySelector(".btn"), ct = win.querySelector(".ct");
+  const r1 = win.querySelector(".r1"), r2 = win.querySelector(".r2"), o1 = win.querySelector(".o1"), o2 = win.querySelector(".o2");
+  const note = "Landlord is qor1fj7l…dyx8l2v5. Rent: 50 fUSD.";
+  const hex = "9e41c07ab35d82f6e1a90c4d7b2238f05ac1e6d94b7720fa3c58e91d06bb4f27a8c3e05d1972ab6f40e83dc5a917b2f06e4c19a8d35b7e20c4f6a1938d0e5b72c1af46e9037d58b2a1c6e94f";
+  const flipAt = 57;
+  return {
+    update(t) {
+      L1.update(t, W(id, "a", 2) - 0.25); L2.update(t);
+      const wi = E.expo(P(t, S[id].start - 0.1, 0.8));
+      st(win, { transform: `translateY(${(1 - wi) * 160}px)`, opacity: wi });
+      ta.innerHTML = typed(note, t, W(id, "type") - 0.1, W(id, "seals") - 0.1) + (t < W(id, "seals") ? '<span class="caret"></span>' : "");
+      const press = t > W(id, "seals") && t < W(id, "seals") + 0.18;
+      btn.style.transform = press ? "scale(.94)" : "scale(1)";
+      const sk = P(t, W(id, "seals"), W(id, "four") - W(id, "seals") + 0.2);
+      let txt = sk <= 0 ? "" : scramble(hex, 1, Math.floor(t * 24)).slice(0, Math.round(hex.length * Math.min(1, sk * 1.6)));
+      if (sk >= 1) txt = hex;
+      const flipped = t > W(id, "bit");
+      ct.innerHTML = txt.length > flipAt ? `${txt.slice(0, flipAt)}<span style="color:${flipped ? "#0b0c0b" : "inherit"};background:${flipped ? "#ff5a47" : "none"};border-radius:4px">${flipped ? "8" : txt[flipAt]}</span>${txt.slice(flipAt + 1)}` : txt;
+      ct.style.color = sk >= 1 ? "#c9cdc8" : "#7f857e";
+      [[r1, W(id, "my")], [r2, W(id, "agents")]].forEach(([r, at]) => { const k = E.back(P(t, at - 0.1, 0.5)); st(r, { transform: `scale(${k})`, transformOrigin: "0 50%", opacity: k > 0 ? 1 : 0 }); });
+      [[o1, W(id, "stranger")], [o2, W(id, "wont")]].forEach(([o, at]) => {
+        const k = E.back(P(t, at - 0.1, 0.5));
+        const sh = t > at + 0.1 && t < at + 0.45 ? jit(t, 4) * 10 : 0;
+        st(o, { transform: `scale(${k}) translateX(${sh}px)`, opacity: k > 0 ? 1 : 0 });
+      });
+    },
+  };
+});
+
 // 8. mcp
 scene("mcp", "push", (el) => {
   const id = "mcp";
@@ -495,6 +554,107 @@ scene("mcp", "push", (el) => {
       addr.innerHTML = `<span style="text-decoration:line-through;text-decoration-thickness:4px;text-decoration-color:rgba(255,90,71,${strike})">address:</span> <span class="red" style="opacity:${strike}">no such field</span>`;
       const o = E.back(P(t, W(id, "fills") - 0.1, 0.5));
       st(ok, { transform: `scale(${o})`, opacity: o > 0 ? 1 : 0 });
+    },
+  };
+});
+
+// 8b. fUSD rent, confirmed by QoreChain's own MCP server
+scene("fusd", "circle", (el) => {
+  const id = "fusd";
+  const L1 = Line(el, [["Claude", W(id, "claude"), { color: "#05e906" }], ["pays", W(id, "pays")], ["the", W(id, "the")], ["rent", W(id, "rent")], ["in", W(id, "in")], ["fUSD.", W(id, "f"), { color: "#05e906" }]], { left: "120px", width: "720px", top: "300px", fontSize: "80px" });
+  const L2 = Line(el, [["QoreChain's", W(id, "qorechains"), { color: "#05e906" }], ["own", W(id, "own")], ["MCP", W(id, "m", 0)], ["server", W(id, "server")], ["checks", W(id, "reads")], ["it.", W(id, "back")]], { left: "120px", width: "720px", top: "300px", fontSize: "80px" });
+  const call = h("div", { class: "card" }, el, `
+    <div class="muted" style="font-size:22px;padding:20px 30px;border-bottom:1px solid #2a2d2a">Claude · Deen memory (MCP)</div>
+    <div style="padding:26px 30px">
+      <div class="mono" style="font-size:24px;color:#9a9f99">deen · <span style="color:#f3f4f1">pay</span></div>
+      <div class="mono" style="font-size:28px;margin-top:12px;line-height:1.6">payee: <span class="green">"landlord"</span>  amount: <span class="green">"50"</span>  token: <span class="green">"fUSD"</span></div>
+      <div class="mono res" style="font-size:24px;margin-top:12px;color:#c9cdc8">paid · from the owner's smart account</div>
+    </div>`);
+  st(call, { left: "900px", top: "110px", width: "900px" });
+  const res = call.querySelector(".res");
+  const row = (label, val) => `<div class="row" style="display:flex;align-items:center;gap:18px;padding:16px 0;border-top:1px solid #222522"><span class="tick" style="width:46px;height:46px;border-radius:50%;background:#05e906;color:#0b0c0b;display:flex;align-items:center;justify-content:center;flex:none">${svg("check", 'style="width:30px;height:30px;stroke-width:3"')}</span><span class="muted" style="font-size:24px;width:170px;flex:none">${label}</span><span class="mono" style="font-size:25px">${val}</span></div>`;
+  const chk = h("div", { class: "card" }, el, `
+    <div class="muted" style="font-size:22px;padding:20px 30px;border-bottom:1px solid #2a2d2a;display:flex;justify-content:space-between"><span>@qorechain/mcp · get_transaction</span><span class="mono" style="color:#c9cdc8">read only</span></div>
+    <div style="padding:14px 30px 26px">
+      ${row("tx", "05BB7E6A…4450C12D")}
+      ${row("amount", "50 fUSD")}
+      ${row("token", "erc20:0x9714…63CA")}
+      ${row("signature", "hybrid secp256k1 + ML-DSA-87")}
+    </div>
+    <div class="stamp" style="position:absolute;right:30px;bottom:-46px;background:#05e906;color:#0b0c0b;border-radius:16px;padding:12px 28px;font-size:40px;font-weight:700;letter-spacing:.02em">CONFIRMED · block 11,156,761</div>`);
+  st(chk, { left: "900px", top: "430px", width: "900px" });
+  const rows = [...chk.querySelectorAll(".row")], stamp = chk.querySelector(".stamp");
+  return {
+    update(t) {
+      L1.update(t, W(id, "then") - 0.25); L2.update(t);
+      const ci = E.expo(P(t, W(id, "claude") - 0.2, 0.7));
+      st(call, { transform: `translateX(${(1 - ci) * 600}px)`, opacity: ci });
+      const ri = E.out(P(t, W(id, "through"), 0.4));
+      st(res, { opacity: ri });
+      const ki = E.expo(P(t, W(id, "qorechains") - 0.1, 0.7));
+      st(chk, { transform: `translateY(${(1 - ki) * 300}px)`, opacity: ki });
+      const at = [W(id, "transaction"), W(id, "amount"), W(id, "token"), W(id, "hybrid")];
+      rows.forEach((r, i) => {
+        const k = E.expo(P(t, at[i] - 0.1, 0.5));
+        st(r, { opacity: 0.15 + 0.85 * k });
+        st(r.querySelector(".tick"), { transform: `scale(${E.back(P(t, at[i], 0.45))})` });
+      });
+      const s = E.back(P(t, W(id, "confirmed") - 0.05, 0.45));
+      st(stamp, { transform: `scale(${lerp(2.2, 1, s)}) rotate(-3deg)`, opacity: s > 0 ? 1 : 0 });
+      st(chk, { boxShadow: t > W(id, "confirmed") ? `0 0 ${60 + 30 * Math.sin(t * 6)}px rgba(5,233,6,.3)` : "0 30px 80px rgba(0,0,0,.45)" });
+    },
+  };
+});
+
+// 8c. stolen session key
+scene("stolen", "push", (el) => {
+  const id = "stolen";
+  const L1 = Line(el, [["A", W(id, "but")], ["stolen", W(id, "steals"), { color: "#ff5a47" }], ["key.", W(id, "key")], ["No", W(id, "skips")], ["Deen.", W(id, "deen")]], { left: 0, right: 0, top: "70px", textAlign: "center", fontSize: "72px" });
+  const L2 = Line(el, [["The", W(id, "the", 2)], ["chain", W(id, "chain")], ["holds", W(id, "holds")], ["the", W(id, "my", 1)], ["limits.", W(id, "limits"), { color: "#05e906" }]], { left: 0, right: 0, top: "70px", textAlign: "center", fontSize: "72px" });
+  const thief = h("div", { class: "pill" }, el, `${svg("key")} agent's session key, stolen`);
+  st(thief, { background: "#2a1210", color: "#ff8a7a", border: "1px solid #5a2520", fontSize: "28px", left: "120px", top: "250px" });
+  const acct = h("div", { class: "card" }, el, `
+    <div style="display:flex;align-items:center;gap:18px"><div style="width:70px;height:70px;border-radius:18px;background:#05e906;color:#0b0c0b;display:flex;align-items:center;justify-content:center">${svg("shield", 'style="width:44px;height:44px"')}</div><div><div style="font-size:32px;font-weight:600">My smart account</div><div class="muted mono" style="font-size:20px;margin-top:4px">qor1p5vr…lpwk</div></div></div>
+    <div class="muted" style="font-size:22px;margin-top:30px">spending rule, on chain</div>
+    ${["0.05 QOR per payment", "0.1 QOR per day", "50 fUSD per payment", "send only · expires in 23 h"].map((x) => `<div class="lim mono" style="font-size:26px;margin-top:14px;padding:12px 18px;border-radius:12px;background:#0f110f;border:1px solid #2a2d2a">${x}</div>`).join("")}`);
+  st(acct, { left: "120px", top: "350px", width: "560px", padding: "34px", boxSizing: "border-box" });
+  const lims = [...acct.querySelectorAll(".lim")];
+  const attempt = (y, what, why, tx) => {
+    const r = h("div", { class: "card" }, el, `<div style="font-size:36px;font-weight:600">${what}</div><div class="muted" style="font-size:24px;margin-top:8px">${why}</div><div class="mono" style="font-size:21px;margin-top:12px;color:#8a8f89">tx ${tx}</div>
+      <div class="stamp" style="position:absolute;right:34px;top:50%;margin-top:-34px;border:5px solid #ff5a47;color:#ff5a47;border-radius:14px;padding:6px 20px;font-size:34px;font-weight:700">REFUSED</div>`);
+    st(r, { left: "740px", top: y + "px", width: "1060px", padding: "26px 34px", boxSizing: "border-box", borderColor: "#ff5a4755" });
+    return { r, stamp: r.querySelector(".stamp") };
+  };
+  const A = [
+    attempt(250, "0.06 QOR to the attacker", "over the 0.05 QOR per-payment cap", "A8B6B763…50827162"),
+    attempt(470, "0.01 QOR more, same day", "the 0.1 QOR daily cap was already spent", "A578C98A…3F0274ED"),
+    attempt(690, "60 fUSD to the attacker", "over the 50 fUSD per-payment cap", "4BC21784…62C346D7"),
+  ];
+  const foot = h("div", { class: "pill" }, el, `${svg("layers")} refused by the chain's abstractaccount module, before any coin moved`);
+  st(foot, { background: "#1d2a1d", color: "#9cf59c", fontSize: "24px", left: "740px", top: "920px" });
+  return {
+    update(t) {
+      L1.update(t, W(id, "the", 1) - 0.25); L2.update(t);
+      const th = E.back(P(t, W(id, "steals") - 0.1, 0.5));
+      st(thief, { transform: `scale(${th})`, transformOrigin: "0 50%", opacity: th > 0 ? 1 : 0 });
+      const ai = E.expo(P(t, W(id, "money") - 0.2, 0.7));
+      st(acct, { transform: `translateY(${(1 - ai) * 200}px)`, opacity: ai });
+      const hit = [W(id, "over"), W(id, "past"), W(id, "sixty")];
+      lims.forEach((l, i) => {
+        const on = [hit[0], hit[1], hit[2], 1e9][i];
+        const g = t > on && t < on + 1.2;
+        st(l, { borderColor: g ? "#ff5a47" : "#2a2d2a", color: g ? "#ffb3a8" : "#f3f4f1" });
+      });
+      A.forEach((X, i) => {
+        const k = E.expo(P(t, hit[i] - 0.1, 0.55));
+        st(X.r, { transform: `translateX(${(1 - k) * 400}px)`, opacity: k });
+        const at = W(id, "refused", i);
+        const s = E.back(P(t, at, 0.4));
+        st(X.stamp, { transform: `scale(${lerp(2.4, 1, s)}) rotate(-6deg)`, opacity: s > 0 ? 1 : 0 });
+        X.r.style.marginLeft = (t > at && t < at + 0.35 ? jit(t, i + 2) * 10 : 0) + "px";
+      });
+      const f = E.back(P(t, W(id, "all") - 0.1, 0.5));
+      st(foot, { transform: `scale(${f})`, transformOrigin: "0 50%", opacity: f > 0 ? 1 : 0 });
     },
   };
 });
