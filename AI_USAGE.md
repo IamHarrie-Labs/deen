@@ -204,7 +204,7 @@ accounts, the hackathon entry, and the go-ahead for every script that sent a tra
 I treated every AI draft as untrusted until it got through these steps:
 
 1. **Does it run?** It compiles, starts and loads.
-2. **Tests.** `npm test` runs 82 tests. The runtime tests use real ML-DSA-87 signatures, not mocks
+2. **Tests.** `npm test` runs 85 tests. The runtime tests use real ML-DSA-87 signatures, not mocks
    of the signature scheme. The contract tests run against mocks of the two precompiles that apply
    the same rules.
 3. **Attack it.** Eight memory-poisoning attacks, each a test, now run against both vaults. DeenBench
@@ -257,7 +257,7 @@ Short quotes from my messages in the sessions, typos included. Each one changed 
 You don't need to take my word for any of this.
 
 ```bash
-npm test          # 82 tests: contract, runtime, both vaults, MCP, QoreX, alerts, receipts, DeenBench
+npm test          # 85 tests: contract, runtime, both vaults, MCP, QoreX, alerts, receipts, DeenBench
 npm run bench     # DeenBench: 49 attacks, the ordinary agent falls for all 49, Deen for none
 npm run scale     # both vaults measured for 1 to 100 agents
 npm run demo      # the attack end to end on testnet (needs funded accounts in .env)

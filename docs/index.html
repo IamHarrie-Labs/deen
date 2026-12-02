@@ -265,6 +265,39 @@
 
   <hr class="rule">
 
+  <section class="block" id="wallet">
+    <div class="wrap">
+      <p class="eyebrow">Owner tools, in your own wallet</p>
+      <h2 class="rise">Keep the agent's payments running.</h2>
+      <p class="lead rise">When the agent pays from your smart account, Deen's relayer submits the transaction and pays the gas. Top it up here from QoreX. This page only builds one message; QoreX shows it to you, adds the ML-DSA-87 signature and sends it. The page never sees a key.</p>
+      <div class="lv-grid">
+        <div class="card">
+          <p class="label">Relayer gas</p>
+          <div class="facts grid-lines sl-facts">
+            <div><div class="k">Relayer</div><div class="v mono" style="font-size:.85rem;word-break:break-all">qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6</div></div>
+            <div><div class="k">Balance, live</div><div class="v" id="owBal">…</div><div class="s">read from diana testnet every 15 s</div></div>
+          </div>
+          <form class="lv-form" id="owForm">
+            <label for="owAmt" class="how" style="display:block;margin:14px 0 10px">Amount in QOR (testnet, up to 5)</label>
+            <div class="lv-row" style="margin-top:0"><input id="owAmt" value="0.5" inputmode="decimal" style="background:hsl(var(--hero-bg));color:hsl(var(--foreground));border:1px solid hsl(var(--border));border-radius:4px;padding:12px 14px;font:13px 'JetBrains Mono',monospace;width:120px"><button class="btn btn-green" id="owBtn" type="submit">Top up with QoreX</button></div>
+          </form>
+          <p class="sl-st" id="owStatus" aria-live="polite" style="margin-top:14px">Looking for QoreX…</p>
+        </div>
+        <div class="card">
+          <p class="label">What a web page can't do</p>
+          <ul class="sl-rec">
+            <li><b>Raise the agent's limits</b><span>Spending rules can only be changed from QoreX's own screens or <code>npm run owner</code>. QoreChain's wallet adapter refuses them from any page, this one included.</span></li>
+            <li><b>Link or revoke the agent's key</b><span>Same rule. Who may spend from your account is never a web page's call.</span></li>
+            <li><b>See your key</b><span>QoreX builds and signs the transaction. The page gets back a hash.</span></li>
+          </ul>
+          <p class="lv-fine">Built on <code>@qorechain/wallet-adapter</code> (<code>qorexSignAndBroadcast</code>). Source: <a class="txl" href="https://github.com/IamHarrie-Labs/deen/blob/main/web/owner-wallet.mjs">web/owner-wallet.mjs</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
   <section class="block" id="demo">
     <div class="wrap">
       <p class="eyebrow">The attack, as it ran</p>
@@ -480,5 +513,6 @@ fetch("data/demo-run.json").then((r) => r.json()).then((run) => {
 </script>
 <script src="assets/live.js"></script>
 <script src="assets/seal-lab.js"></script>
+<script src="assets/owner-wallet.js"></script>
 </body>
 </html>
