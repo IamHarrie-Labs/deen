@@ -451,7 +451,7 @@ const short = (h) => h ? h.slice(0, 10) + "…" + h.slice(-8) : "";
 const txLink = (h) => {
   if (!h) return "";
   const native = !h.startsWith("0x");
-  return `<a class="txl mono" href="${EXPLORER}${esc(h)}" target="_blank" rel="noopener">${esc(short(h))}</a>` + (native ? ` · <a class="txl" href="${REST}${esc(h)}" target="_blank" rel="noopener">REST</a>` : "");
+  return `<a class="txl mono" href="${EXPLORER}${esc(h)}?network=testnet" target="_blank" rel="noopener">${esc(short(h))}</a>` + (native ? ` · <a class="txl" href="${REST}${esc(h)}" target="_blank" rel="noopener">REST</a>` : "");
 };
 const srcClass = (s) => s.startsWith("peer") ? "peer" : s;
 

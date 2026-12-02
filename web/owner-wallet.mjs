@@ -72,7 +72,7 @@ function init() {
       say(`Waiting for QoreX: send ${qor(uqor)} QOR from <span class="mono">${esc(from)}</span> to the relayer…`);
       const res = await qorexSignAndBroadcast({ chainId: CHAIN_ID, messages: [topUpMessage(from, uqor)], memo: "deen: relayer gas top-up", gasLimit: 200_000 });
       if (res.code !== 0) throw new Error(`the chain refused it with code ${res.code}`);
-      say(`Sent. <a class="txl" href="${EXPLORER}${esc(res.txHash)}" target="_blank" rel="noopener">${esc(res.txHash.slice(0, 16))}…</a>`, "ok");
+      say(`Sent. <a class="txl" href="${EXPLORER}${esc(res.txHash)}?network=testnet" target="_blank" rel="noopener">${esc(res.txHash.slice(0, 16))}…</a>`, "ok");
       setTimeout(refresh, 4000);
     } catch (err) {
       if (isQorexRejection(err)) say("You declined in QoreX. Nothing was sent.");

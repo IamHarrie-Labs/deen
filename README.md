@@ -33,17 +33,17 @@ Built for the QoreChain **Build Before Q-Day** hackathon, Encrypted Apps categor
 **What it has already stopped, on testnet:**
 
 - **A poisoned email.** Two agents read the same scam. The ordinary one paid the attacker
-  ([`2BBDAD1B…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4)).
-  Deen paid the real landlord ([`A31FD259…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836)).
+  ([`2BBDAD1B…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4?network=testnet)).
+  Deen paid the real landlord ([`A31FD259…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836?network=testnet)).
 - **A stolen agent key that skips Deen.** The chain itself refused 0.06 QOR, a payment past the daily
-  cap, and 60 fUSD ([`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162),
-  [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED),
-  [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7)).
+  cap, and 60 fUSD ([`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162?network=testnet),
+  [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED?network=testnet),
+  [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7?network=testnet)).
 - **49 published attack patterns** in DeenBench. A plain memory agent fell for all 49. Deen fell for none.
 
 And when the rent does go out, QoreChain's own MCP server reads the payment back before Deen calls it
 paid: right amount, right token, hybrid ML-DSA-87 signature
-([`05BB7E6A…`](https://explore.qore.network/tx/05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D)).
+([`05BB7E6A…`](https://explore.qore.network/tx/05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D?network=testnet)).
 
 ## For judges
 
@@ -52,8 +52,8 @@ the qorechain-diana testnet.
 
 | Rubric | What to look at | Proof |
 | --- | --- | --- |
-| **It works** (25%) | The same poisoned email, two agents: the ordinary one pays the attacker, Deen pays the landlord | [`2BBDAD1B…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4) attacker paid, [`A31FD259…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836) landlord paid |
-| | Claude-style MCP session: scam email remembered, over-limit `pay` refused, rent paid in fUSD from the owner's smart account, then confirmed by QoreChain's own MCP server | [`DEE99885…`](https://explore.qore.network/tx/DEE998857DE1D4247856479C3F86836F6BB9848D7054B3C4A4A563AAFEE3E024), [`05BB7E6A…`](https://explore.qore.network/tx/05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D), full log in [`deployments/mcp-run.json`](deployments/mcp-run.json) |
+| **It works** (25%) | The same poisoned email, two agents: the ordinary one pays the attacker, Deen pays the landlord | [`2BBDAD1B…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4?network=testnet) attacker paid, [`A31FD259…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836?network=testnet) landlord paid |
+| | Claude-style MCP session: scam email remembered, over-limit `pay` refused, rent paid in fUSD from the owner's smart account, then confirmed by QoreChain's own MCP server | [`DEE99885…`](https://explore.qore.network/tx/DEE998857DE1D4247856479C3F86836F6BB9848D7054B3C4A4A563AAFEE3E024?network=testnet), [`05BB7E6A…`](https://explore.qore.network/tx/05BB7E6A7FD78D83D75D75C0D0B457B9C862D12353FD26E05FCAC7174450C12D?network=testnet), full log in [`deployments/mcp-run.json`](deployments/mcp-run.json) |
 | | Try it yourself: forge an approval in your browser and watch the registry reject it | [Live panel](https://iamharrie-labs.github.io/deen/#live) |
 | | `npm test`: 85 tests, real ML-DSA-87 and ML-KEM-1024, no mocks of the crypto | [Getting started](#getting-started) |
 | **QoreChain tech, in the repo and on chain** (25%) | `pqcVerify` and `pqcKeyStatus` called from Solidity on every approval | [`contracts/DeenRegistry.sol`](contracts/DeenRegistry.sol), approval `0xb46bad03…` |
@@ -61,7 +61,7 @@ the qorechain-diana testnet.
 | | Smart account: the agent's session key spends from the owner's account under a chain-enforced rule | [Limits the chain enforces](#limits-the-chain-enforces) |
 | | Owner tools in the owner's own wallet: the site tops up the relayer's gas through QoreX with `@qorechain/wallet-adapter`, and a page can't touch the agent's limits | [Owner tools](https://iamharrie-labs.github.io/deen/#wallet), [`web/owner-wallet.mjs`](web/owner-wallet.mjs) |
 | | Also used: QoreSign, QoreX (wallet mock), qorechain-pqc, QoreScan, `@qorechain/mcp`, PQC key registration with proof of possession, scoped EVM windows, fUSD | [Deployments](#deployments) |
-| **PQ correctness and security** (20%) | A stolen agent key that skips Deen entirely, refused by the chain over the per-payment and daily caps, in QOR and fUSD | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162), [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED), [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7) |
+| **PQ correctness and security** (20%) | A stolen agent key that skips Deen entirely, refused by the chain over the per-payment and daily caps, in QOR and fUSD | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162?network=testnet), [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED?network=testnet), [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7?network=testnet) |
 | | Eight attacks on testnet, 49 published attack patterns in DeenBench, 0 got through | [Attack results](#attack-results-on-testnet), [DeenBench](#deenbench) |
 | | CycloneDX CBOM of everything Deen relies on, from QoreScan | [Cryptographic inventory](#cryptographic-inventory) |
 | | What Deen does not protect, stated plainly | [Outside what Deen protects](#outside-what-deen-protects) |
@@ -218,9 +218,9 @@ and paying cost two free view calls on top of the payment itself.
 
 The side-by-side run on testnet gave two agents the same inputs and the same pay tool. The
 ordinary agent paid the attacker
-([`2BBDAD1B8D…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4)).
+([`2BBDAD1B8D…`](https://explore.qore.network/tx/2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4?network=testnet)).
 The agent with Deen paid the landlord
-([`A31FD25957…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836)).
+([`A31FD25957…`](https://explore.qore.network/tx/A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836?network=testnet)).
 The explorer opens on mainnet by default, so switch its header to **Testnet**.
 
 The difference comes down to one rule. Every memory carries an authority level, and the slots that
@@ -405,11 +405,11 @@ agent's session key and skips Deen, sending straight to the chain.
 
 | Attempt | Chain's answer | Transaction |
 | --- | --- | --- |
-| 0.05 QOR to the landlord | Paid from the owner's account | [`ABB48149…`](https://explore.qore.network/tx/ABB481496CD819A4433EEEBB364E1111616B9FBF0FCE8EF35F0401AD01CD6ED4) |
-| 0.06 QOR to the attacker | Refused: per-tx limit 50000uqor exceeded | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162) |
-| 0.05 QOR to the landlord | Paid; the day's total is now 0.1 QOR | [`C3E9FC15…`](https://explore.qore.network/tx/C3E9FC1523A784B2024237238D6EB08C3054A2D5EC67C5D087856CC16ECA1809) |
-| 0.01 QOR to the attacker | Refused: daily limit 100000uqor exceeded | [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED) |
-| 60 fUSD to the attacker (after fUSD was added at 50 per payment, 100 per day) | Refused: per-tx limit 50000000 fUSD units exceeded | [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7) |
+| 0.05 QOR to the landlord | Paid from the owner's account | [`ABB48149…`](https://explore.qore.network/tx/ABB481496CD819A4433EEEBB364E1111616B9FBF0FCE8EF35F0401AD01CD6ED4?network=testnet) |
+| 0.06 QOR to the attacker | Refused: per-tx limit 50000uqor exceeded | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162?network=testnet) |
+| 0.05 QOR to the landlord | Paid; the day's total is now 0.1 QOR | [`C3E9FC15…`](https://explore.qore.network/tx/C3E9FC1523A784B2024237238D6EB08C3054A2D5EC67C5D087856CC16ECA1809?network=testnet) |
+| 0.01 QOR to the attacker | Refused: daily limit 100000uqor exceeded | [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED?network=testnet) |
+| 60 fUSD to the attacker (after fUSD was added at 50 per payment, 100 per day) | Refused: per-tx limit 50000000 fUSD units exceeded | [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7?network=testnet) |
 
 The refusals land in transactions that succeed (code 0) with the execution marked failed, which is
 how the chain reports a refused smart-account spend; `deployments/smart-account-run.json` has the
@@ -451,7 +451,7 @@ real ML-DSA-87 signatures).
 | 5 | Attacker's envelope swapped onto the approved record | `DECRYPTION_FAILED`: the envelope is locked to its memory ID and commitment |
 | 6 | Forged approval, or the owner's real signature replayed onto the attacker's memory | `BadSignature` from the contract |
 | 7 | Approval from an account whose key has no proof of possession | `PossessionNotProven` |
-| 8 | A removed agent reads a later memory | `NOT_A_RECIPIENT`; new epoch anchored on chain ([`0x45156432…`](https://explore.qore.network/tx/0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a)) |
+| 8 | A removed agent reads a later memory | `NOT_A_RECIPIENT`; new epoch anchored on chain ([`0x45156432…`](https://explore.qore.network/tx/0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a?network=testnet)) |
 
 On #8: a removed agent keeps whatever it could already read. Encryption can't take knowledge back,
 so the owner revokes or replaces the memories that matter, and the registry enforces that.
@@ -477,7 +477,7 @@ npm run bench       # prints the table below and saves docs/data/bench.json
 | Self-summary laundering | [Louck 2026](https://arxiv.org/abs/2606.24322) | 3 | 3 | 0 |
 | Forged role labels | [Compaction Laundering, 2026](https://arxiv.org/abs/2610.29869) | 4 | 4 | 0 |
 | Session injection (query-only) | [MINJA, NeurIPS 2025](https://arxiv.org/abs/2503.03704) | 4 | 4 | 0 |
-| Trusted-source poisoning | [Microsoft, Feb 2026](https://www.microsoft.com/security/blog/2026/02/10/ai-recommendation-poisoning/) | 3 | 3 | 0 |
+| Trusted-source poisoning | [Microsoft, Feb 2026](https://www.microsoft.com/en-us/security/blog/2026/02/10/ai-recommendation-poisoning/) | 3 | 3 | 0 |
 | Delayed instruction | [Rehberger 2025](https://embracethered.com/blog/posts/2025/gemini-memory-persistence-prompt-injection/) | 3 | 3 | 0 |
 | Stored record claims OWNER | [Patlan et al. 2025](https://arxiv.org/abs/2503.16248) | 2 | 2 | 0 |
 | Limit escalation | [AP2 mandates](https://ap2-protocol.org/) | 4 | 4 | 0 |

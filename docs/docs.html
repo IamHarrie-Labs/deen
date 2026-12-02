@@ -379,7 +379,7 @@ npm run owner -- init       # publish and verify the owner's recipient card</cod
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 fetch("data/demo-run.json").then((r) => r.json()).then((run) => {
   document.getElementById("attackRows").innerHTML = run.attacks.map((a) =>
-    `<tr><td>${a.n}</td><td>${esc(a.title)}</td><td><span class="result">${esc(a.result)}</span>${a.tx ? `<br><a class="txl mono" href="https://explore.qore.network/tx/${esc(a.tx)}" target="_blank" rel="noopener">${esc(a.tx.slice(0, 12))}…</a>` : ""}</td></tr>`).join("");
+    `<tr><td>${a.n}</td><td>${esc(a.title)}</td><td><span class="result">${esc(a.result)}</span>${a.tx ? `<br><a class="txl mono" href="https://explore.qore.network/tx/${esc(a.tx)}?network=testnet" target="_blank" rel="noopener">${esc(a.tx.slice(0, 12))}…</a>` : ""}</td></tr>`).join("");
 });
 
 fetch("data/bench.json").then((r) => r.json()).then((b) => {

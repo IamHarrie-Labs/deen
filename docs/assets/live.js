@@ -26,7 +26,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const short = (h) => (h ? h.slice(0, 10) + "…" + h.slice(-6) : "");
-  const txLink = (h) => `<a class="txl mono" href="${EXPLORER}${esc(h)}" target="_blank" rel="noopener">${esc(short(h))}</a>`;
+  const txLink = (h) => `<a class="txl mono" href="${EXPLORER}${esc(h)}?network=testnet" target="_blank" rel="noopener">${esc(short(h))}</a>`;
   const ZERO = "0".repeat(64);
 
   // ---------- tiny ABI helpers (no library needed for these few calls)
