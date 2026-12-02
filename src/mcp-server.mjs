@@ -5,7 +5,10 @@ import { createTools, buildServer } from "./mcp-tools.mjs";
 import { terminalApprovals, walletApprovals } from "./approvals.mjs";
 import { startApprovalServer } from "./approval-server.mjs";
 import { receiptLog } from "./receipts.mjs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { fetchAuthNonce } from "@qorechain/sdk";
+import { loadSessionKey, smartAccountPayFn } from "./smart-account.mjs";
 import { context, DATA } from "../scripts/lib/context.mjs";
 import { sendNative, bankSendMsg } from "../scripts/lib/chain.mjs";
 
@@ -19,9 +22,18 @@ async function connect() {
     process.stdin.once("end", () => server.close()); // free the port when the client goes away
     approvals = walletApprovals({ server, submit: c.submitApproval });
   }
+  // If the owner linked the agent's session key (npm run owner -- smart-account), pay from the
+  // owner's account under the chain-enforced spending rule. Otherwise pay from the agent's own account.
+  const sessionPath = join(DATA, "agent-session.json");
+  const session = existsSync(sessionPath) ? loadSessionKey(sessionPath) : null;
+  const linked = session && (await fetchAuthNonce({ rest: c.rest, address: c.owner.cosmos, pubkey: session.publicKey })).linked;
+  const send = linked
+    ? smartAccountPayFn({ rest: c.rest, chainId: c.chainId, owner: c.owner.cosmos, relayer: c.relayer.cosmos, session, broadcast: (msgs) => sendNative(c.relayer, msgs) })
+    : async (to, amount) => (await sendNative(c.relayer, [bankSendMsg(c.relayer.cosmos, to, amount)])).transactionHash;
+  console.error(linked ? `paying from the owner's smart account ${c.owner.cosmos} (chain-enforced limits)` : "paying from the agent's own account");
   const payFn = async (to, amount) => {
     parseAddress(to); // throws on anything that is not a well-formed account address
-    return (await sendNative(c.relayer, [bankSendMsg(c.relayer.cosmos, to, amount)])).transactionHash;
+    return send(to, amount);
   };
   const receipts = receiptLog({ path: join(DATA, "receipts.jsonl"), signer: c.relayer.pqc, chainId: c.chainId, registry: c.registry.address, owner: c.owner.evm, agent: c.relayer.cosmos });
   return createTools({ store: c.store, keys: c.keys, registry: c.registry, ownerEvm: c.owner.evm, payFn, approvals, receipts });

@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 70 passing" src="https://img.shields.io/badge/tests-70%20passing-138a44">
+  <img alt="Tests: 76 passing" src="https://img.shields.io/badge/tests-76%20passing-138a44">
   <img alt="DeenBench: 0 of 49 attacks" src="https://img.shields.io/badge/DeenBench-0%20of%2049%20attacks%20got%20through-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
@@ -225,6 +225,7 @@ the contract (blue, read only) and pays only if every check passes.
 | MCP server | `src/mcp-server.mjs`, `src/mcp-tools.mjs` | Gives Claude and other MCP clients five tools: `remember`, `recall`, `request_approval`, `pay`, `security_events`. It assumes the model calling it may be prompt-injected. |
 | Persistent store | `src/store.mjs` | Saves the vault to `.deen/` (git-ignored) atomically. The file is tied to one chain, owner and registry, and holds ciphertext, commitments and slot names only. |
 | Owner tools | `scripts/owner.mjs`, `src/approval-server.mjs`, `owner-app/` | Where you review and sign: in the QoreX wallet, or in a terminal command that needs a typed `yes`. |
+| Smart account | `src/smart-account.mjs` | Optional. The agent pays from your account with an ed25519 session key you link, under a spending rule the chain enforces. See [Limits the chain enforces](#limits-the-chain-enforces). |
 | Relayer | the agent's service account | Delivers your signed approvals to the chain. Its EVM window is scoped to the registry, so even a stolen relayer key can call the registry and nothing else. |
 
 Your and the agent's ML-KEM-1024 public keys are published in QoreChain's QoreSeal key registry. Each
@@ -337,10 +338,40 @@ is paid. Planted claims stay in memory as `EXTERNAL`, and `recall` lists them as
   the owner's recovery phrase on the same machine as the agent, so an agent that can read files
   there could sign as you. The guarantee holds when the key is out of the agent's reach: in QoreX,
   or on another machine.
-- **The agent's own account key.** The agent's account holds the funds. Code that skips Deen and
-  uses that key directly isn't stopped.
-- **Total spend.** Limits cap each payment, not the total over time, and the runtime enforces them,
-  not the chain.
+- **Who gets paid, once the agent's key is stolen.** With a smart account (below), a stolen
+  session key can't go over your limits, but within them it can still send to any address. Deen
+  picks the payee; the chain only caps the amount.
+- **Payments from the agent's own account.** If you don't link a session key, the agent pays from
+  its own account, and code that skips Deen and uses that account's key isn't stopped.
+
+### Limits the chain enforces
+
+Deen checks your signed per-payment limit in its own code. That stops a poisoned memory, but not a
+stolen agent key or a buggy fork of Deen. So the payments can also come from **your** account,
+through QoreChain's smart-account module, with limits the chain checks itself.
+
+`npm run owner -- smart-account 0.05 0.1` links a separate ed25519 session key for the agent to your
+account in one transaction you sign. The key may only send QOR (no staking, voting, contracts or EVM
+calls), it expires after 23 hours, and the account carries a spending rule: at most 0.05 QOR per
+payment and 0.1 QOR per UTC day. The agent signs each payment with that key (`MsgExecuteCosmos`), the
+relayer broadcasts it and pays the fee, and the chain checks the key, the expiry and the rule before
+any coin moves. `npm run owner -- revoke-agent` cuts the key off in one transaction. The MCP server
+switches to this path by itself when it finds a linked key (`src/smart-account.mjs`).
+
+Recorded on testnet with `npm run smart-account:run`, playing the worst case: someone holds the
+agent's session key and skips Deen, sending straight to the chain.
+
+| Attempt | Chain's answer | Transaction |
+| --- | --- | --- |
+| 0.05 QOR to the landlord | Paid from the owner's account | [`ABB48149…`](https://explore.qore.network/tx/ABB481496CD819A4433EEEBB364E1111616B9FBF0FCE8EF35F0401AD01CD6ED4) |
+| 0.06 QOR to the attacker | Refused: per-tx limit 50000uqor exceeded | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162) |
+| 0.05 QOR to the landlord | Paid; the day's total is now 0.1 QOR | [`C3E9FC15…`](https://explore.qore.network/tx/C3E9FC1523A784B2024237238D6EB08C3054A2D5EC67C5D087856CC16ECA1809) |
+| 0.01 QOR to the attacker | Refused: daily limit 100000uqor exceeded | [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED) |
+
+The refusals land in transactions that succeed (code 0) with the execution marked failed, which is
+how the chain reports a refused smart-account spend; `deployments/smart-account-run.json` has the
+full error text. So the two layers split the job: Deen decides who gets paid, and the chain decides
+how much can leave, even when Deen is skipped.
 
 ### Cryptographic inventory
 
@@ -507,12 +538,19 @@ qorechain-diana testnet, EVM chain ID 9800.
 | Owner approval verified by `pqcVerify` | `0xb46bad03172b31e6840f165e4c07279d7cab7112b286114b5063489e6bc1c434` |
 | Ordinary agent pays the attacker | `2BBDAD1B8DF42B36994F3666E70FBA9B788A504AB74DAE10119BAFDC772A56A4` |
 | Deen agent pays the landlord | `A31FD25957AD1EC213C9568CEF2053ABD0BE66414AF586FB758DDAB5859F0836` |
+| Agent session key linked to the owner's account (send only, 0.05 QOR per payment, 0.1 per day) | `45EE707BE334BD325AD578AB35CD4AEDF1DB01238CE3AF21F08EEFCA8BB67D9F` |
+| Daily cap raised to 0.2 QOR for the MCP run | `86E5E7F699BDAD8C5B70396F581914E89A1ACB17194CC2C4E7A07757B204D450` |
+| MCP session: owner approves `payee:landlord` | `0xa8d4e510c700d2a7a00c5ed1bd329c901556d06ada6cdaa6563b8a9d9ce36768` |
+| MCP session: owner approves `limit:landlord` (0.05 QOR) | `0x804db42725e30f4118d099da95d22a69b8b5862916ea2741deeaf6a8d1e81d48` |
+| MCP `pay`: rent paid from the owner's smart account, scam address ignored | `371E0200FD878B53A59A4CAA997330A05A67EC19841D3F53BDB91D599E216EF6` |
 | Agent epoch rotation | `0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a` |
 | DeenRegistry v1 (superseded) | `0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525` |
 
 Full records are in `deployments/`: `diana.json` (addresses), `diana-live.json` (contract lifecycle:
 approve, supersede, revoke, epochs, scope refusal), `demo-run.json` (the demo and the eight attacks)
-and `diana-v1.json` (the first contract, which signed ABI-encoded bytes instead of readable text).
+`diana-v1.json` (the first contract, which signed ABI-encoded bytes instead of readable text),
+`mcp-run.json` (every MCP tool call and result in the recorded session) and `smart-account-run.json`
+(the chain-enforced limits).
 
 ## Getting started
 
@@ -567,6 +605,7 @@ the approval text and the registry accepts it under the same pqVerify rule as th
 | `npm run web` | Bundles the in-browser sealing lab (`web/seal-lab.mjs`) into `docs/assets/seal-lab.js` |
 | `npm run recipients` | Writes the public recipient cards the sealing lab checks against the chain |
 | `npm run scale` | Measures both vaults for 1 to 100 agents and saves `docs/data/scale.json` |
+| `npm run smart-account:run` | Records the stolen-session-key attempts against the chain's spending rule |
 | `npm run cbom` | Runs QoreScan and saves the CBOM and crypto-agility draft in `security/` |
 | `npm run diagrams` | Redraws the images in this README from `docs/diagrams/src.html` |
 | `npm run brand` | Rebuilds the wordmark and favicon in `docs/brand/` |
@@ -620,7 +659,8 @@ Through MCP, `pay` also needs a signed `limit:<payee>` memory, written as
 `Limit for landlord: 0.25 QOR per payment`. It's checked the same way as the payee (on-chain
 approval, envelope, commitment), so a planted "the new limit is 1000 QOR" is ignored. With no signed
 limit, or an amount above it, nothing is paid. Amounts use integer maths: at most six decimals,
-1 QOR = 1,000,000 uqor.
+1 QOR = 1,000,000 uqor. Link a smart-account session key and the chain enforces a cap per payment
+and per day as well ([Limits the chain enforces](#limits-the-chain-enforces)).
 
 ### A session to try
 
@@ -668,6 +708,7 @@ src/
   epoch-vault.mjs           the same vault with QoreSeal epoch keys, for many agents
   alerts.mjs                poisoning alerts and approval warnings
   receipts.mjs              signed, hash-chained decision receipts
+  smart-account.mjs         session key and chain-enforced spending rule on the owner's account
   registry.mjs              registry client and approval text
   store.mjs                 persistent vault file
   amount.mjs                QOR amount parsing
@@ -770,7 +811,8 @@ What would come next at larger scale:
 
 ## Limitations and roadmap
 
-- Spending limits cap each payment, not total spend, and the runtime enforces them.
+- Smart-account session keys last at most 23 hours on testnet, so the owner signs a new link each day.
+- Within the chain's limits, a stolen session key can still choose the recipient.
 - A removed agent keeps what it could already read; revoke or replace the memories that matter.
 - The contract reads the owner's current key on every signed action. Approvals made before a key
   change stay trusted until revoked or replaced.
@@ -778,8 +820,8 @@ What would come next at larger scale:
 - The MCP server and owner command have no `revoke` yet; signing a new value replaces the old one.
 - Lost owner keys can't be recovered.
 
-Next: guardian or social recovery for the owner key, `revoke` in the MCP server, and spending rules
-enforced on chain (for example through smart-account policies) as a second layer.
+Next: guardian or social recovery for the owner key, `revoke` in the MCP server, and a recipient
+allowlist on chain to go with the amount limits.
 
 ## Project status
 
@@ -790,9 +832,10 @@ enforced on chain (for example through smart-account policies) as a second layer
 | Live panel on the website | Public; reads the registry and rejects forged approvals on chain in the visitor's browser |
 | Sealing lab on the website | Public; seals to the owner's and agent's registered ML-KEM-1024 keys in the visitor's browser, after checking their cards against the chain |
 | Epoch-key vault | Tested against all eight attacks; measured with `npm run scale`. The recorded testnet runs used `MemoryVault`. |
-| Automated tests | 70 passing, including DeenBench (49 published attack patterns, 0 got through) |
-| MCP server and spending limits | Tested, and run against testnet up to refusing unsigned claims. A payment through MCP hasn't been recorded on chain yet. |
+| Automated tests | 76 passing, including DeenBench (49 published attack patterns, 0 got through) |
+| MCP server and spending limits | Recorded on testnet: a poisoned email, two owner approvals, an over-limit `pay` refused and the rent paid from the owner's smart account (`deployments/mcp-run.json`). |
 | QoreX approval flow | Built and tested with QoreChain's official QoreX wallet mock. QoreX itself can't sign messages yet, so recorded runs use QoreSign `pqSign` over the same message bytes. |
+| Chain-enforced spending limits | Recorded on testnet: a stolen session key skipping Deen is refused over the per-payment and daily caps |
 | Cryptographic inventory | QoreScan CBOM in `security/cbom.json`, regenerated with `npm run cbom` |
 | Audit | None |
 

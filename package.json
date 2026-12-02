@@ -25,7 +25,8 @@
     "scale": "node scripts/scale.mjs",
     "web": "esbuild web/seal-lab.mjs --bundle --format=iife --platform=browser --target=es2022 --minify --legal-comments=linked --outfile=docs/assets/seal-lab.js",
     "recipients": "node scripts/recipients.mjs",
-    "cbom": "qorescan scan --name \"Deen on QoreChain diana testnet\" --network testnet --address qor1p5vr9wy9svx08wdk3k8fcnkcexfzv8svr0lpwk --address qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6 --solidity contracts --tls api-testnet.qore.host:443 --tls evm-testnet.qore.host:443 --out security/cbom.json && qorescan template agility --cbom security/cbom.json --out security/agility.md"
+    "cbom": "qorescan scan --name \"Deen on QoreChain diana testnet\" --network testnet --address qor1p5vr9wy9svx08wdk3k8fcnkcexfzv8svr0lpwk --address qor129r9vxc52rjydj9378p9j7fux43znnv7p8d4p6 --solidity contracts --tls api-testnet.qore.host:443 --tls evm-testnet.qore.host:443 --out security/cbom.json && qorescan template agility --cbom security/cbom.json --out security/agility.md",
+    "smart-account:run": "node scripts/smart-account-run.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

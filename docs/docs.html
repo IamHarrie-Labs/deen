@@ -118,7 +118,7 @@ body{background:hsl(var(--background))}
 <pre><code>git clone https://github.com/IamHarrie-Labs/deen
 cd deen
 npm install
-npm test            # 70 tests, no network needed
+npm test            # 76 tests, no network needed
 npm run bench       # DeenBench: 49 published attack patterns</code></pre>
       <p>To run against testnet, create the two accounts, fund the relayer, then register their keys:</p>
 <pre><code>npm run accounts    # owner + relayer, mnemonics saved to .env (git-ignored)
@@ -329,8 +329,8 @@ npm run owner -- init       # publish and verify the owner's recipient card</cod
     <section id="limitations">
       <h2>Limitations</h2>
       <ul>
-        <li>Spending limits cap each payment, not the total over time, and the agent software enforces them, not the chain.</li>
-        <li>The agent's account holds the funds. Code that skips Deen and uses that account's key directly isn't stopped.</li>
+        <li>With a smart-account session key, the chain caps each payment and each day's total, but within those caps a stolen session key can still choose the recipient. Session keys last at most 23 hours on testnet.</li>
+        <li>Without a session key the agent pays from its own account, and code that skips Deen and uses that account's key directly isn't stopped.</li>
         <li>A removed agent keeps what it could already read. Encryption can't take knowledge back, so revoke or replace the memories that matter.</li>
         <li>The contract reads the owner's current key on every signed action. Approvals made before a key change stay trusted until revoked or superseded.</li>
         <li>QoreX only signs. The owner's encryption key is held by Deen, separately from the wallet.</li>
@@ -339,7 +339,7 @@ npm run owner -- init       # publish and verify the owner's recipient card</cod
       <h3>Not built yet</h3>
       <ul>
         <li>Guardian or social recovery for a lost owner key.</li>
-        <li>Spending rules enforced by the chain, for example through smart-account policies.</li>
+        <li>A recipient allowlist enforced by the chain, to go with the amount limits.</li>
       </ul>
     </section>
 

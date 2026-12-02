@@ -5,6 +5,10 @@
 //   npm run owner -- approve <memoryId>   read it, then sign it with the owner's ML-DSA-87 key
 //   npm run owner -- alerts               attempts to change a signed payee or limit
 //   npm run owner -- receipts             every pay decision; signatures and hash chain checked
+//   npm run owner -- smart-account [per-payment QOR] [daily QOR]
+//                                         let the agent pay from YOUR account, within limits the chain enforces
+//   npm run owner -- smart-account-status what the chain holds: the rule and the linked keys
+//   npm run owner -- revoke-agent         cut the agent's session key off
 //
 // On a real deployment the owner's mnemonic is not on the agent's machine at all: use QoreX
 // (DEEN_QOREX_OWNER). This scripted owner exists so the demo can run on one computer.
@@ -17,8 +21,11 @@ import { AUTHORITY_NAME, isSensitive } from "../src/authority.mjs";
 import { ownerSign } from "../src/registry.mjs";
 import { securityEvents, approvalWarnings, trustedValue } from "../src/alerts.mjs";
 import { verifyReceipts } from "../src/receipts.mjs";
+import { parseQor } from "../src/amount.mjs";
+import { loadSessionKey, linkAgentMsgs, revokeAgentMsg, smartAccountState, MAX_TTL_SECONDS } from "../src/smart-account.mjs";
+import { sendNative, REST, CHAIN_ID } from "./lib/chain.mjs";
 
-const [command, memoryId] = process.argv.slice(2);
+const [command, memoryId, arg2] = process.argv.slice(2);
 if (!env.DEEN_OWNER_MNEMONIC) throw new Error("no .env: run npm run accounts, then npm run setup");
 const owner = await deriveUnifiedAccount(env.DEEN_OWNER_MNEMONIC);
 
@@ -83,6 +90,39 @@ if (command === "init") {
       console.log("not signed; nothing was sent");
     }
   }
+} else if (command === "smart-account" || command === "revoke-agent") {
+  if (!process.stdin.isTTY) throw new Error(`${command} needs a person at an interactive terminal`);
+  const session = loadSessionKey(join(DATA, "agent-session.json"));
+  let msgs, terms;
+  if (command === "smart-account") {
+    const perTxUqor = parseQor(memoryId ?? "0.05"), dailyUqor = parseQor(arg2 ?? "0.1");
+    msgs = linkAgentMsgs({ chainId: CHAIN_ID, owner: owner.cosmos, session, perTxUqor, dailyUqor });
+    terms = [
+      `Let Deen's agent pay from YOUR account ${owner.cosmos}`,
+      `  agent session key (ed25519): ${session.pubkeyHex}`,
+      `  permission: send QOR only (no staking, voting, contracts or EVM calls)`,
+      `  at most ${Number(perTxUqor) / 1e6} QOR per payment and ${Number(dailyUqor) / 1e6} QOR per UTC day, enforced by the chain`,
+      `  expires in ${MAX_TTL_SECONDS / 3600} hours; revoke any time with: npm run owner -- revoke-agent`,
+      `  this REPLACES any spending rules already on your account`,
+    ];
+  } else {
+    msgs = [revokeAgentMsg({ owner: owner.cosmos, session })];
+    terms = [`Revoke Deen's agent session key ${session.pubkeyHex} on ${owner.cosmos}`];
+  }
+  console.log(`\n${terms.join("\n")}\n`);
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const ok = (await rl.question(`Type "yes" to sign this with your key: `)).trim() === "yes";
+  rl.close();
+  if (!ok) { console.log("not signed; nothing was sent"); process.exit(0); }
+  const res = await sendNative(owner, msgs);
+  console.log(`signed and sent: ${res.transactionHash} (gas ${res.gasUsed})`);
+} else if (command === "smart-account-status") {
+  const { rules, keys } = await smartAccountState({ rest: REST, owner: owner.cosmos });
+  const j = (v) => JSON.stringify(v, (k, x) => (typeof x === "bigint" ? x.toString() : x), 2);
+  console.log(`spending rules on ${owner.cosmos}:
+${j(rules)}
+linked keys:
+${j(keys)}`);
 } else {
-  console.log("usage: npm run owner -- init | list | approve <memoryId> | alerts | receipts");
+  console.log("usage: npm run owner -- init | list | approve <memoryId> | alerts | receipts | smart-account [per] [daily] | smart-account-status | revoke-agent");
 }

@@ -331,13 +331,13 @@
             <li><span class="i">✓</span><span>Approvals can't be forged, replayed, moved to another memory or edited by the relayer.</span></li>
             <li><span class="i">✓</span><span>Altered or swapped ciphertext fails to decrypt, so nothing is paid.</span></li>
             <li><span class="i">✓</span><span>An agent removed from the group can't read memories written afterwards.</span></li>
+            <li><span class="i">✓</span><span>Paying from the owner's smart account, a stolen agent key can't go over the owner's per-payment or daily limit. The chain refuses it.</span></li>
           </ul>
         </div>
         <div class="card rise">
           <p class="label">Not covered</p>
           <ul class="list no">
-            <li><span class="i">!</span><span>Spending limits cap each payment, not the total over time.</span></li>
-            <li><span class="i">!</span><span>Limits are enforced by the agent software, not by the chain.</span></li>
+            <li><span class="i">!</span><span>The chain caps how much a stolen agent key can send per payment and per day, but not where it sends it.</span></li>
             <li><span class="i">!</span><span>If the owner's key sits on the agent's machine, that agent could sign. Keep it in a wallet such as QoreX.</span></li>
             <li><span class="i">!</span><span>A removed agent keeps what it could already read.</span></li>
             <li><span class="i">!</span><span>Lost-key recovery isn't built yet.</span></li>
