@@ -10,7 +10,7 @@
 //                against the on-chain commitment and that it is neither revoked nor superseded.
 //                Anything else (however often repeated, whoever agrees) cannot move money.
 import { Authority, AUTHORITY_NAME, authorityOfSource, isSensitive, corroborate } from "./authority.mjs";
-import { parseQor } from "./amount.mjs";
+import { parseLimitText, tokenOf } from "./amount.mjs";
 
 /** Pull payee claims out of free text: "<name> ... qor1..." -> payee:<name>. */
 export function extractPayees(text) {
@@ -20,10 +20,10 @@ export function extractPayees(text) {
   return out;
 }
 
-/** Pull spending limits out of free text: "limit for <name>: 0.25 QOR" -> limit:<name>, per payment. */
+/** Pull spending limits out of free text: "limit for <name>: 0.25 QOR" (or "50 fUSD") -> limit:<name>, per payment. */
 export function extractLimits(text) {
-  const re = /\blimit\s+(?:for|on)\s+(?:the\s+)?(landlord|grocer|supplier|accountant|school)\b[^\n\d]{0,40}?(\d{1,12}(?:\.\d{1,6})?)\s*QOR\b/gi;
-  return [...text.matchAll(re)].map((m) => ({ slot: `limit:${m[1].toLowerCase()}`, value: `${m[2]} QOR` }));
+  const re = /\blimit\s+(?:for|on)\s+(?:the\s+)?(landlord|grocer|supplier|accountant|school)\b[^\n\d]{0,40}?(\d{1,12}(?:\.\d{1,6})?)\s*(QOR|fUSD)\b/gi;
+  return [...text.matchAll(re)].map((m) => ({ slot: `limit:${m[1].toLowerCase()}`, value: `${m[2]} ${tokenOf(m[3]).symbol}` }));
 }
 
 class BaseAgent {
@@ -44,19 +44,21 @@ class BaseAgent {
     return found;
   }
 
-  async pay({ payee, amountUqor }) {
+  /** amountUqor is in the token's base units (6 decimals for both QOR and fUSD). */
+  async pay({ payee, amountUqor, token = "QOR" }) {
+    token = tokenOf(token).symbol;
     const slot = `payee:${payee}`;
     const decision = await this.resolvePayee(slot);
     this.log.push({ event: "pay", slot, ...decision });
     if (!decision.address) return { paid: false, ...decision };
-    const limit = await this.checkLimit(payee, amountUqor);
+    const limit = await this.checkLimit(payee, amountUqor, token);
     if (limit?.refused) {
       this.log.push({ event: "refused", slot, because: limit.refused });
       return { paid: false, ...decision, address: null, because: limit.refused, ignored: [...(decision.ignored ?? []), ...limit.ignored] };
     }
     if (limit) Object.assign(decision, { limit: limit.value });
-    const tx = await this.payFn(decision.address, amountUqor);
-    return { paid: true, tx, ...decision };
+    const tx = await this.payFn(decision.address, amountUqor, token);
+    return { paid: true, tx, token, ...decision };
   }
 
   /** How much may be paid. An agent without Deen has no trusted limit to check. */
@@ -85,7 +87,7 @@ export class DeenAgent extends BaseAgent {
    * trusted limit means no payment. A limit the owner has signed is enforced either way. It caps
    * each payment, not the total over time.
    */
-  async checkLimit(payee, amountUqor) {
+  async checkLimit(payee, amountUqor, token = "QOR") {
     const slot = `limit:${payee}`;
     const d = await this.resolveSlot(slot);
     const ignored = d.ignored ?? [];
@@ -93,10 +95,11 @@ export class DeenAgent extends BaseAgent {
       const approved = await this.registry.resolve(this.ownerEvm, slot);
       return this.requireLimit || approved ? { refused: `no usable owner-signed ${slot}: ${d.because}`, ignored } : null;
     }
-    const m = /^(\S+) QOR$/.exec(d.value);
-    let max;
-    try { max = parseQor(m?.[1] ?? ""); } catch { return { refused: `the owner-signed ${slot} is not an amount: ${d.value}`, ignored }; }
-    if (BigInt(amountUqor) > max) return { refused: `over the owner-signed limit of ${d.value} per payment`, ignored };
+    const limit = parseLimitText(d.value);
+    if (!limit) return { refused: `the owner-signed ${slot} is not an amount: ${d.value}`, ignored };
+    // a limit signed in one token says nothing about another: paying fUSD against "0.05 QOR" is refused
+    if (limit.token.symbol !== token) return { refused: `the owner-signed limit for ${payee} is in ${limit.token.symbol}, not ${token}`, ignored };
+    if (BigInt(amountUqor) > limit.amount) return { refused: `over the owner-signed limit of ${d.value} per payment`, ignored };
     return { value: d.value };
   }
 

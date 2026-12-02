@@ -77,5 +77,18 @@
       "error": "authenticator execution failed although the transaction succeeded (tx A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED): message 0 (cosmos): daily limit 100000uqor exceeded: spent 100000, remaining 0, attempted 10000: spending limit exceeded. The nonce was consumed; sign a new request with the next nonce"
     }
   ],
-  "owner_balance_after_uqor": "4750000"
+  "owner_balance_after_uqor": "4750000",
+  "fusd_attempts": [
+    {
+      "at": "2026-12-02T16:20:00.880Z",
+      "to": "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0",
+      "amount": "60000000",
+      "token": "fUSD",
+      "expect": "refused",
+      "why": "over the 50 fUSD per-payment limit",
+      "result": "refused",
+      "tx": "4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7",
+      "error": "authenticator execution failed although the transaction succeeded (tx 4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7): message 0 (cosmos): per-tx limit 50000000erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA exceeded (attempted 60000000): spending limit exceeded. The nonce was consumed; sign a new request with the next nonce"
+    }
+  ]
 }

@@ -17,6 +17,7 @@
 import { createPrivateKey, createPublicKey, randomBytes, sign as edSign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { TOKENS, tokenOf } from "./amount.mjs";
 import {
   linkAuthenticatorMsgs, signAuthenticatorLinkEd25519, buildPhantomExecuteCosmos, fetchAuthNonce,
   assertAuthenticatorExecutionsSucceeded, fetchSpendingRules, fetchAuthenticators,
@@ -49,12 +50,26 @@ export function loadSessionKey(path) {
   return sessionKey(Buffer.from(JSON.parse(readFileSync(path, "utf8")).seed, "hex"));
 }
 
-/** The spending rule the owner signs: uqor only, capped per payment and per UTC day. */
-export function spendingRule({ perTxUqor, dailyUqor }) {
-  const perTx = BigInt(perTxUqor), daily = BigInt(dailyUqor);
+function checkCaps(perTx, daily) {
   if (perTx <= 0n || daily <= 0n) throw new Error("both limits must be above zero");
   if (perTx > daily) throw new Error("the per-payment limit can't be above the daily limit");
-  return { id: "deen-agent-limits", perTxLimit: perTx, dailyLimit: daily, allowedDenoms: ["uqor"], enabled: true, allowedEvmCalls: [], denomLimits: [] };
+}
+
+/**
+ * The spending rule the owner signs: QOR, and optionally fUSD, each capped per payment and per
+ * UTC day. No other token can leave through the agent's key.
+ */
+export function spendingRule({ perTxUqor, dailyUqor, fusdPerTx, fusdDaily }) {
+  const perTx = BigInt(perTxUqor), daily = BigInt(dailyUqor);
+  checkCaps(perTx, daily);
+  const rule = { id: "deen-agent-limits", perTxLimit: perTx, dailyLimit: daily, allowedDenoms: [TOKENS.QOR.denom], enabled: true, allowedEvmCalls: [], denomLimits: [] };
+  if (fusdPerTx !== undefined || fusdDaily !== undefined) {
+    const fPer = BigInt(fusdPerTx ?? 0), fDay = BigInt(fusdDaily ?? 0);
+    checkCaps(fPer, fDay);
+    rule.allowedDenoms.push(TOKENS.fUSD.denom);
+    rule.denomLimits.push({ denom: TOKENS.fUSD.denom, perTxLimit: fPer.toString(), dailyLimit: fDay.toString() });
+  }
+  return rule;
 }
 
 /**
@@ -62,13 +77,13 @@ export function spendingRule({ perTxUqor, dailyUqor }) {
  * MsgRegisterAuthenticator]. The session key signs its own possession proof; the owner signs the
  * transaction (hybrid ML-DSA-87 + secp256k1).
  */
-export function linkAgentMsgs({ chainId, owner, session, perTxUqor, dailyUqor, ttlSeconds = MAX_TTL_SECONDS, now = Date.now() }) {
+export function linkAgentMsgs({ chainId, owner, session, perTxUqor, dailyUqor, fusdPerTx, fusdDaily, ttlSeconds = MAX_TTL_SECONDS, now = Date.now() }) {
   if (ttlSeconds <= 0 || ttlSeconds > MAX_TTL_SECONDS) throw new Error(`session TTL must be 1..${MAX_TTL_SECONDS} seconds`);
   const proof = signAuthenticatorLinkEd25519({ chainId, account: owner, privateKey: session.seed });
   return linkAuthenticatorMsgs({
     owner, chainId, scheme: "ed25519", pubkey: session.publicKey, possessionProof: proof.possessionProof,
     permissions: ["send"], expiryUnix: BigInt(Math.floor(now / 1000) + ttlSeconds), label: SESSION_LABEL,
-    spendingRule: spendingRule({ perTxUqor, dailyUqor }),
+    spendingRule: spendingRule({ perTxUqor, dailyUqor, fusdPerTx, fusdDaily }),
   });
 }
 
@@ -85,10 +100,10 @@ export function revokeAgentMsg({ owner, session }) {
  * `broadcast(messages)` signs as the relayer and returns the delivered result.
  */
 export function smartAccountPayFn({ rest, chainId, owner, relayer, session, broadcast, nonceOf = fetchAuthNonce }) {
-  return async (to, amountUqor) => {
+  return async (to, amountUqor, token = "QOR") => {
     const { nonce, linked } = await nonceOf({ rest, address: owner, pubkey: session.publicKey });
     if (!linked) throw new Error("the agent's session key is not linked to the owner's account (or was revoked)");
-    const msg = await buildPhantomExecuteCosmos({ wallet: session.wallet, relayer, chainId, account: owner, to, amount: `${BigInt(amountUqor)}uqor`, nonce });
+    const msg = await buildPhantomExecuteCosmos({ wallet: session.wallet, relayer, chainId, account: owner, to, amount: `${BigInt(amountUqor)}${tokenOf(token).denom}`, nonce });
     const res = await broadcast([msg]);
     assertAuthenticatorExecutionsSucceeded(res, [msg]); // a refused execution still lands in a code-0 tx
     return res.transactionHash;

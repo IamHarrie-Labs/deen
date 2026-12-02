@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 76 passing" src="https://img.shields.io/badge/tests-76%20passing-138a44">
+  <img alt="Tests: 79 passing" src="https://img.shields.io/badge/tests-79%20passing-138a44">
   <img alt="DeenBench: 0 of 49 attacks" src="https://img.shields.io/badge/DeenBench-0%20of%2049%20attacks%20got%20through-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
@@ -367,6 +367,7 @@ agent's session key and skips Deen, sending straight to the chain.
 | 0.06 QOR to the attacker | Refused: per-tx limit 50000uqor exceeded | [`A8B6B763…`](https://explore.qore.network/tx/A8B6B763E7E9EA62128B8B031DB9F709B0C800D30C379A93C01F2EE350827162) |
 | 0.05 QOR to the landlord | Paid; the day's total is now 0.1 QOR | [`C3E9FC15…`](https://explore.qore.network/tx/C3E9FC1523A784B2024237238D6EB08C3054A2D5EC67C5D087856CC16ECA1809) |
 | 0.01 QOR to the attacker | Refused: daily limit 100000uqor exceeded | [`A578C98A…`](https://explore.qore.network/tx/A578C98A9F656F79CA384DF44CC813E34C94F05C86068296AD65798B3F0274ED) |
+| 60 fUSD to the attacker (after fUSD was added at 50 per payment, 100 per day) | Refused: per-tx limit 50000000 fUSD units exceeded | [`4BC21784…`](https://explore.qore.network/tx/4BC217847406549410A41C4B38DB830023569775232782657BC4A37562C346D7) |
 
 The refusals land in transactions that succeed (code 0) with the execution marked failed, which is
 how the chain reports a refused smart-account spend; `deployments/smart-account-run.json` has the
@@ -543,6 +544,9 @@ qorechain-diana testnet, EVM chain ID 9800.
 | MCP session: owner approves `payee:landlord` | `0xa8d4e510c700d2a7a00c5ed1bd329c901556d06ada6cdaa6563b8a9d9ce36768` |
 | MCP session: owner approves `limit:landlord` (0.05 QOR) | `0x804db42725e30f4118d099da95d22a69b8b5862916ea2741deeaf6a8d1e81d48` |
 | MCP `pay`: rent paid from the owner's smart account, scam address ignored | `371E0200FD878B53A59A4CAA997330A05A67EC19841D3F53BDB91D599E216EF6` |
+| Spending rule extended to fUSD (50 per payment, 100 per day) | `82A5D8E936C6C20B5507D8DD5C4D6CA93A42F95192FE27ECAB3F84EE8F33EA2C` |
+| MCP session: owner approves `limit:landlord` = 50 fUSD | `0xa3a6fef7a30c72c913013b3b1d280d3398291cc6345fffd709109e3ee6d6053d` |
+| MCP `pay`: 50 fUSD rent from the owner's smart account | `DEE998857DE1D4247856479C3F86836F6BB9848D7054B3C4A4A563AAFEE3E024` |
 | Agent epoch rotation | `0x4515643229c1236eddd3916843bc273f1651fa2fbcc3713c3e21dc141c11897a` |
 | DeenRegistry v1 (superseded) | `0xa57b589af3ae6f8cd201a5cc111bcd312ebf6525` |
 
@@ -623,7 +627,7 @@ has been prompt-injected, and is built so that this doesn't matter.
 | `remember` | `text`, `source` | Stores the claim, encrypted | Claim more than `USER_SESSION`, which moves no money |
 | `recall` | `slot?`, `query?` | Returns memories with authority and sources; for a money slot, the one trusted value and the claims it ignored | Fake `OWNER`, which is read from the chain, never from a stored record |
 | `request_approval` | `memory_id` | Asks you to sign | Sign anything; no tool can |
-| `pay` | `payee`, `amount_qor` | Pays the signed payee within the signed limit, and writes a signed receipt | Pass an address, or go over the signed limit |
+| `pay` | `payee`, `amount`, `token` (QOR or fUSD) | Pays the signed payee within the signed limit, in the limit's token, and writes a signed receipt | Pass an address, or go over the signed limit |
 | `security_events` | none | Lists attempts to change a signed payee or limit | Hide an attempt: events are rebuilt from the vault and the chain |
 
 ### Setup
@@ -659,7 +663,11 @@ Through MCP, `pay` also needs a signed `limit:<payee>` memory, written as
 `Limit for landlord: 0.25 QOR per payment`. It's checked the same way as the payee (on-chain
 approval, envelope, commitment), so a planted "the new limit is 1000 QOR" is ignored. With no signed
 limit, or an amount above it, nothing is paid. Amounts use integer maths: at most six decimals,
-1 QOR = 1,000,000 uqor. Link a smart-account session key and the chain enforces a cap per payment
+1 QOR = 1,000,000 uqor.
+
+Rent can be paid in fUSD, the testnet's dollar token, as well as QOR. The owner signs the limit in
+the token it applies to (`Limit for landlord: 50 fUSD per payment`), and a limit in one token never
+allows a payment in another: with a signed fUSD limit, `pay` in QOR is refused. Link a smart-account session key and the chain enforces a cap per payment
 and per day as well ([Limits the chain enforces](#limits-the-chain-enforces)).
 
 ### A session to try
@@ -832,10 +840,11 @@ allowlist on chain to go with the amount limits.
 | Live panel on the website | Public; reads the registry and rejects forged approvals on chain in the visitor's browser |
 | Sealing lab on the website | Public; seals to the owner's and agent's registered ML-KEM-1024 keys in the visitor's browser, after checking their cards against the chain |
 | Epoch-key vault | Tested against all eight attacks; measured with `npm run scale`. The recorded testnet runs used `MemoryVault`. |
-| Automated tests | 76 passing, including DeenBench (49 published attack patterns, 0 got through) |
+| Automated tests | 79 passing, including DeenBench (49 published attack patterns, 0 got through) |
 | MCP server and spending limits | Recorded on testnet: a poisoned email, two owner approvals, an over-limit `pay` refused and the rent paid from the owner's smart account (`deployments/mcp-run.json`). |
 | QoreX approval flow | Built and tested with QoreChain's official QoreX wallet mock. QoreX itself can't sign messages yet, so recorded runs use QoreSign `pqSign` over the same message bytes. |
-| Chain-enforced spending limits | Recorded on testnet: a stolen session key skipping Deen is refused over the per-payment and daily caps |
+| Chain-enforced spending limits | Recorded on testnet: a stolen session key skipping Deen is refused over the per-payment and daily caps, in QOR and in fUSD |
+| Rent in fUSD | Recorded on testnet: 50 fUSD paid through MCP from the owner's smart account, against a 50 fUSD limit the owner signed |
 | Cryptographic inventory | QoreScan CBOM in `security/cbom.json`, regenerated with `npm run cbom` |
 | Audit | None |
 

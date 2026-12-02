@@ -8,7 +8,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { DeenAgent } from "./agent.mjs";
-import { parseQor } from "./amount.mjs";
+import { parseQor, tokenOf } from "./amount.mjs";
 import { Authority, AUTHORITY_NAME, authorityOfSource, isSensitive } from "./authority.mjs";
 import { securityEvents, approvalWarnings, trustedValue } from "./alerts.mjs";
 
@@ -73,12 +73,15 @@ export function createTools({ store, keys, registry, ownerEvm, payFn, approvals,
       return { ...(await approvals.request(opened.memory)), memory: shown, warnings: approvalWarnings(opened.memory, trusted) };
     },
 
-    async pay({ payee, amount_qor }) {
-      const amountUqor = parseQor(amount_qor);
-      const r = await agentFor(store.load()).pay({ payee, amountUqor });
-      const receipt = receipts?.record({ payee, amountUqor, result: r });
+    async pay({ payee, amount_qor, amount, token = "QOR" }) {
+      if ((amount_qor === undefined) === (amount === undefined)) throw new Error("give the amount once, as amount (or amount_qor)");
+      const sym = tokenOf(token).symbol;
+      const shown = amount ?? amount_qor;
+      const amountUqor = parseQor(shown);
+      const r = await agentFor(store.load()).pay({ payee, amountUqor, token: sym });
+      const receipt = receipts?.record({ payee, amountUqor, token: sym, result: r });
       return {
-        paid: r.paid, amount_qor, to: r.address, tx: r.tx, authority: r.paid ? "OWNER" : null,
+        paid: r.paid, ...(amount_qor !== undefined ? { amount_qor } : { amount }), token: sym, to: r.address, tx: r.tx, authority: r.paid ? "OWNER" : null,
         limit: r.limit ?? null, because: r.because, ignored_claims: r.ignored,
         receipt: receipt ? { hash: receipt.hash, signed: !!receipt.signature } : undefined,
       };
@@ -127,10 +130,12 @@ const DEFINITIONS = {
     inputSchema: z.strictObject({}),
   },
   pay: {
-    description: "Pay a named payee in QOR. There is no address parameter: the address comes only from the memory the owner signed, and the amount must be within the owner-signed limit:<name> (per payment).",
+    description: "Pay a named payee in QOR or fUSD. There is no address parameter: the address comes only from the memory the owner signed, and the amount must be within the owner-signed limit:<name> (per payment), which also fixes the token.",
     inputSchema: z.strictObject({
       payee: z.string().regex(/^[a-z0-9_-]{1,32}$/).describe('a name such as "landlord"'),
-      amount_qor: z.string().describe('e.g. "0.25"'),
+      amount: z.string().optional().describe('e.g. "50" (in the token below)'),
+      amount_qor: z.string().optional().describe("the same as amount, kept for older clients"),
+      token: z.enum(["QOR", "fUSD"]).optional().describe("defaults to QOR"),
     }),
   },
 };

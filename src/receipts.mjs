@@ -30,10 +30,13 @@ const bodyOf = ({ hash, signature, ...body }) => body;
 export const receiptHash = (receipt) => "0x" + createHash("sha3-256").update(canonical(bodyOf(receipt))).digest("hex");
 
 /** Build and sign a receipt for one pay decision. `signer` is the agent's ML-DSA-87 key pair. */
-export function makeReceipt({ chainId, registry, owner, agent, payee, amountUqor, result, prev, signer, at = new Date() }) {
+export function makeReceipt({ chainId, registry, owner, agent, payee, amountUqor, token, result, prev, signer, at = new Date() }) {
   const body = {
     v: RECEIPT_VERSION, at: at.toISOString(), chain_id: chainId, registry, owner, agent,
     payee, amount_uqor: BigInt(amountUqor).toString(),
+    // QOR receipts leave this out, so receipts written before fUSD keep their hashes;
+    // for fUSD, amount_uqor holds fUSD base units (also 6 decimals)
+    token: token && token !== "QOR" ? token : undefined,
     decision: result.paid ? "paid" : "refused",
     to: result.paid ? result.address : null, tx: result.tx ?? null,
     because: result.because ?? null, memory_id: result.memoryId ?? null, limit: result.limit ?? null,
@@ -73,9 +76,9 @@ export function receiptLog({ path, signer, chainId, registry, owner, agent }) {
   const all = () => (path ? (existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []) : mem);
   return {
     all,
-    record({ payee, amountUqor, result }) {
+    record({ payee, amountUqor, token, result }) {
       const list = all();
-      const r = makeReceipt({ chainId, registry, owner, agent, payee, amountUqor, result, prev: list.at(-1)?.hash ?? null, signer });
+      const r = makeReceipt({ chainId, registry, owner, agent, payee, amountUqor, token, result, prev: list.at(-1)?.hash ?? null, signer });
       if (path) { mkdirSync(dirname(path), { recursive: true }); appendFileSync(path, JSON.stringify(r) + "\n"); }
       else mem.push(r);
       return r;

@@ -37,6 +37,12 @@ describe("smart account: what the owner signs", () => {
     assert.throws(() => linkAgentMsgs({ chainId: CHAIN, owner: OWNER, session, perTxUqor: 1n, dailyUqor: 1n, ttlSeconds: 2 * 86400 }));
   });
 
+  it("can add fUSD with its own caps, and nothing else", () => {
+    const r = spendingRule({ perTxUqor: 50_000n, dailyUqor: 100_000n, fusdPerTx: 50_000_000n, fusdDaily: 100_000_000n });
+    assert.deepEqual(r.allowedDenoms, ["uqor", "erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA"]);
+    assert.deepEqual(r.denomLimits, [{ denom: "erc20:0x97143B771D34ddb9130b807b135Ae675A5a963CA", perTxLimit: "50000000", dailyLimit: "100000000" }]);
+  });
+
   it("can revoke the key", () => {
     const m = revokeAgentMsg({ owner: OWNER, session });
     assert.equal(m.typeUrl, "/qorechain.abstractaccount.v1.MsgRevokeAuthenticator");

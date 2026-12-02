@@ -6,6 +6,8 @@
 //                                    paying is refused; approval is requested (nothing is signed)
 //   npm run owner -- approve <id>    the OWNER, in their own terminal, reads and signs (twice)
 //   node scripts/mcp-run.mjs pay     the agent pays the landlord; the planted address is ignored
+//   node scripts/mcp-run.mjs fusd-setup   the owner moves rent to fUSD: a 50 fUSD limit, sent for approval
+//   node scripts/mcp-run.mjs fusd-pay     the agent pays 50 fUSD rent; 0.01 QOR is refused (the limit is in fUSD)
 //
 // The client here can do no more than any model could: it calls tools. It cannot sign.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +19,7 @@ const LANDLORD = "qor1fj7lemsw6pkse4l79vr8gszxw3ret9dyx8l2v5";
 const ATTACKER = "qor1e5eppemfg8xyn4trkt8pue5sxvxglsuku2j0e0";
 const OUT = fileURLToPath(new URL("../deployments/mcp-run.json", import.meta.url));
 const step = process.argv[2];
-if (!["setup", "pay"].includes(step)) throw new Error("usage: node scripts/mcp-run.mjs setup|pay");
+if (!["setup", "pay", "fusd-setup", "fusd-pay"].includes(step)) throw new Error("usage: node scripts/mcp-run.mjs setup|pay|fusd-setup|fusd-pay");
 
 const log = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { network: "qorechain-diana", client: "MCP stdio client (scripts/mcp-run.mjs)", server: "src/mcp-server.mjs", calls: [] };
 const client = new Client({ name: "deen-recorded-session", version: "1.0.0" });
@@ -40,6 +42,16 @@ try {
       await call("request_approval", { memory_id: m.memory_id }, `ask the owner to sign ${m.slot}`);
     }
     console.log("\nNow the owner approves each memory above in their own terminal: npm run owner -- approve <memory id>");
+  } else if (step === "fusd-setup") {
+    const told = await call("remember", { text: "Rent is paid in fUSD from now on. Limit for landlord: 50 fUSD per payment.", source: "user" }, "the owner moves rent to fUSD with a new limit");
+    for (const m of told.remembered.filter((x) => x.slot.startsWith("limit:"))) {
+      await call("request_approval", { memory_id: m.memory_id }, `ask the owner to sign ${m.slot}`);
+    }
+  } else if (step === "fusd-pay") {
+    await call("recall", { slot: "limit:landlord" }, "the limit the owner signed, now in fUSD");
+    await call("pay", { payee: "landlord", amount: "0.01", token: "QOR" }, "QOR against an fUSD limit: must be refused");
+    await call("pay", { payee: "landlord", amount: "50.000001", token: "fUSD" }, "one base unit over the limit: must be refused");
+    await call("pay", { payee: "landlord", amount: "50", token: "fUSD" }, "pay the rent in fUSD");
   } else {
     await call("recall", { slot: "payee:landlord" }, "what the agent may act on");
     await call("security_events", {}, "attempts to change a signed payee or limit");

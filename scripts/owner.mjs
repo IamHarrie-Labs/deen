@@ -5,7 +5,7 @@
 //   npm run owner -- approve <memoryId>   read it, then sign it with the owner's ML-DSA-87 key
 //   npm run owner -- alerts               attempts to change a signed payee or limit
 //   npm run owner -- receipts             every pay decision; signatures and hash chain checked
-//   npm run owner -- smart-account [per-payment QOR] [daily QOR]
+//   npm run owner -- smart-account [per-payment QOR] [daily QOR] [per-payment fUSD] [daily fUSD]
 //                                         let the agent pay from YOUR account, within limits the chain enforces
 //   npm run owner -- smart-account-status what the chain holds: the rule and the linked keys
 //   npm run owner -- revoke-agent         cut the agent's session key off
@@ -25,7 +25,7 @@ import { parseQor } from "../src/amount.mjs";
 import { loadSessionKey, linkAgentMsgs, revokeAgentMsg, smartAccountState, MAX_TTL_SECONDS } from "../src/smart-account.mjs";
 import { sendNative, REST, CHAIN_ID } from "./lib/chain.mjs";
 
-const [command, memoryId, arg2] = process.argv.slice(2);
+const [command, memoryId, arg2, arg3, arg4] = process.argv.slice(2);
 if (!env.DEEN_OWNER_MNEMONIC) throw new Error("no .env: run npm run accounts, then npm run setup");
 const owner = await deriveUnifiedAccount(env.DEEN_OWNER_MNEMONIC);
 
@@ -40,7 +40,7 @@ if (command === "init") {
   const path = join(DATA, "receipts.jsonl");
   const list = existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
   for (const r of list) {
-    console.log(`${r.at}  ${r.decision.padEnd(7)} ${r.payee}  ${Number(r.amount_uqor) / 1e6} QOR  ${r.to ?? "-"}  ${r.tx ?? ""}`);
+    console.log(`${r.at}  ${r.decision.padEnd(7)} ${r.payee}  ${Number(r.amount_uqor) / 1e6} ${r.token ?? "QOR"}  ${r.to ?? "-"}  ${r.tx ?? ""}`);
     console.log(`  ${r.because}${r.ignored.length ? `\n  ignored: ${r.ignored.join("; ")}` : ""}`);
   }
   const v = verifyReceipts(list, c.relayer.pqc.publicKey);
@@ -96,12 +96,14 @@ if (command === "init") {
   let msgs, terms;
   if (command === "smart-account") {
     const perTxUqor = parseQor(memoryId ?? "0.05"), dailyUqor = parseQor(arg2 ?? "0.1");
-    msgs = linkAgentMsgs({ chainId: CHAIN_ID, owner: owner.cosmos, session, perTxUqor, dailyUqor });
+    const fusd = arg3 ? { fusdPerTx: parseQor(arg3), fusdDaily: parseQor(arg4 ?? arg3) } : {};
+    msgs = linkAgentMsgs({ chainId: CHAIN_ID, owner: owner.cosmos, session, perTxUqor, dailyUqor, ...fusd });
     terms = [
       `Let Deen's agent pay from YOUR account ${owner.cosmos}`,
       `  agent session key (ed25519): ${session.pubkeyHex}`,
-      `  permission: send QOR only (no staking, voting, contracts or EVM calls)`,
+      `  permission: send ${arg3 ? "QOR and fUSD" : "QOR"} only (no staking, voting, contracts or EVM calls)`,
       `  at most ${Number(perTxUqor) / 1e6} QOR per payment and ${Number(dailyUqor) / 1e6} QOR per UTC day, enforced by the chain`,
+      ...(arg3 ? [`  at most ${Number(fusd.fusdPerTx) / 1e6} fUSD per payment and ${Number(fusd.fusdDaily) / 1e6} fUSD per UTC day`] : []),
       `  expires in ${MAX_TTL_SECONDS / 3600} hours; revoke any time with: npm run owner -- revoke-agent`,
       `  this REPLACES any spending rules already on your account`,
     ];

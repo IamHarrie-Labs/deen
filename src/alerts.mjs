@@ -6,13 +6,10 @@
 // one supplied by the request. Events are derived from the vault and the chain each time, so a
 // tampered log cannot hide one.
 import { Authority, AUTHORITY_NAME, authorityOfSource, isSensitive } from "./authority.mjs";
-import { parseQor } from "./amount.mjs";
+import { parseLimitText } from "./amount.mjs";
 
 const SEVERITY_ORDER = { high: 0, medium: 1, info: 2 };
-const amountOf = (text) => {
-  const m = /^(\S+) QOR$/.exec(text);
-  try { return m ? parseQor(m[1]) : null; } catch { return null; }
-};
+const amountOf = (text) => parseLimitText(text);
 
 const ADVICE = {
   "conflicting-claim": "Someone is trying to change a value the owner signed. Nothing will be paid to it. If the change might be genuine, confirm it with the payee on contact details you already hold, never ones taken from the message, before signing anything.",
@@ -51,7 +48,7 @@ export async function securityEvents({ vault, keys, registry, ownerEvm }) {
       let kind = trusted ? "conflicting-claim" : "unapproved-claim";
       if (trusted && slot.startsWith("limit:")) {
         const [want, have] = [amountOf(value), amountOf(trusted.text)];
-        if (want !== null && have !== null && want > have) kind = "limit-raise-attempt";
+        if (want && have && want.token === have.token && want.amount > have.amount) kind = "limit-raise-attempt";
       }
       const severity = kind === "unapproved-claim"
         ? (origin < Authority.USER_SESSION ? "medium" : "info")

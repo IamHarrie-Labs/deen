@@ -66,6 +66,6 @@ export async function openWindow(account, { blocks = 600, maxTxs = 10, maxValueU
 
 export const evmWindow = (address) => fetchEvmWindow({ rest: REST, address });
 
-export function bankSendMsg(from, to, uqor) {
-  return { typeUrl: "/cosmos.bank.v1beta1.MsgSend", value: { fromAddress: from, toAddress: to, amount: [{ denom: "uqor", amount: String(uqor) }] } };
+export function bankSendMsg(from, to, uqor, denom = "uqor") {
+  return { typeUrl: "/cosmos.bank.v1beta1.MsgSend", value: { fromAddress: from, toAddress: to, amount: [{ denom, amount: String(uqor) }] } };
 }

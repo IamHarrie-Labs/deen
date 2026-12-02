@@ -118,7 +118,7 @@ body{background:hsl(var(--background))}
 <pre><code>git clone https://github.com/IamHarrie-Labs/deen
 cd deen
 npm install
-npm test            # 76 tests, no network needed
+npm test            # 79 tests, no network needed
 npm run bench       # DeenBench: 49 published attack patterns</code></pre>
       <p>To run against testnet, create the two accounts, fund the relayer, then register their keys:</p>
 <pre><code>npm run accounts    # owner + relayer, mnemonics saved to .env (git-ignored)
@@ -220,7 +220,7 @@ expires: 1764435600</code></pre>
           <tr><td><code>remember</code></td><td><code>text</code>, <code>source</code></td><td>Stores the claim, encrypted. The model states the source, so the most it can claim is <code>USER_SESSION</code>.</td></tr>
           <tr><td><code>recall</code></td><td><code>slot?</code>, <code>query?</code></td><td>Memories with authority and sources. For a sensitive slot, the one trusted value and the claims it ignored.</td></tr>
           <tr><td><code>request_approval</code></td><td><code>memory_id</code></td><td>Asks the owner to sign. It never signs.</td></tr>
-          <tr><td><code>pay</code></td><td><code>payee</code>, <code>amount_qor</code></td><td>Pays the owner-signed payee, within the owner-signed limit, and writes a signed receipt. Any extra field, such as an address, is rejected.</td></tr>
+          <tr><td><code>pay</code></td><td><code>payee</code>, <code>amount</code>, <code>token</code> (QOR or fUSD)</td><td>Pays the owner-signed payee, within the owner-signed limit and in that limit's token, and writes a signed receipt. Any extra field, such as an address, is rejected.</td></tr>
           <tr><td><code>security_events</code></td><td>none</td><td>Attempts to change a signed payee or limit. See <a class="txl" href="#alerts">Alerts</a>.</td></tr>
         </tbody>
       </table></div>

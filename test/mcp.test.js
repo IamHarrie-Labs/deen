@@ -33,7 +33,7 @@ function setup({ approvals = terminalApprovals() } = {}) {
   const keys = generateSealKeys();
   const storeArgs = { path: join(dir, "vault.json"), chainId: CHAIN, ownerEvm: OWNER, registryAddress: registry.address, ownerRecipient: recipientOf(ownerSeal), agents: { payer: recipientOf(keys) } };
   const paid = [];
-  const payFn = async (to, amount) => { paid.push({ to, amount }); return `tx-${paid.length}`; };
+  const payFn = async (to, amount, token = "QOR") => { paid.push({ to, amount, ...(token === "QOR" ? {} : { token }) }); return `tx-${paid.length}`; };
   const mk = () => createTools({ store: fileStore(storeArgs), keys, registry, ownerEvm: OWNER, payFn, approvals });
   const signFn = async (...args) => {
     const msg = messagePqSignBytes(CHAIN, await registry.signingText(OWNER, ...args));
@@ -44,8 +44,8 @@ function setup({ approvals = terminalApprovals() } = {}) {
   return { tools: mk(), restart: mk, registry, paid, storeArgs, ownerApproves, signFn };
 }
 
-async function approvedLimit(t, qor = "1") {
-  const { remembered: [m] } = await t.tools.remember({ text: `Limit for landlord: ${qor} QOR per payment.`, source: "user" });
+async function approvedLimit(t, qor = "1", unit = "QOR") {
+  const { remembered: [m] } = await t.tools.remember({ text: `Limit for landlord: ${qor} ${unit} per payment.`, source: "user" });
   await t.ownerApproves(m.memory_id);
   return m;
 }
@@ -198,6 +198,30 @@ describe("spending limits", () => {
     assert.deepEqual(t.paid, [{ to: LANDLORD, amount: 250000n }]);
   });
 
+  it("pays rent in fUSD within an fUSD limit the owner signed", async () => {
+    const t = setup();
+    await payeeOnly(t);
+    await approvedLimit(t, "50", "fUSD");
+    const over = await t.tools.pay({ payee: "landlord", amount: "50.000001", token: "fUSD" });
+    assert.equal(over.paid, false);
+    assert.match(over.because, /over the owner-signed limit of 50 fUSD/);
+    const ok = await t.tools.pay({ payee: "landlord", amount: "50", token: "fUSD" });
+    assert.equal(ok.paid, true);
+    assert.equal(ok.token, "fUSD");
+    assert.deepEqual(t.paid, [{ to: LANDLORD, amount: 50_000_000n, token: "fUSD" }]);
+  });
+
+  it("a limit signed in one token never allows payments in another", async () => {
+    const t = setup();
+    await payeeOnly(t);
+    await approvedLimit(t, "0.05", "QOR");
+    const r = await t.tools.pay({ payee: "landlord", amount: "0.01", token: "fUSD" });
+    assert.equal(r.paid, false);
+    assert.match(r.because, /limit for landlord is in QOR, not fUSD/);
+    assert.equal(t.paid.length, 0);
+    await assert.rejects(t.tools.pay({ payee: "landlord", amount: "1", amount_qor: "1" }), /give the amount once/);
+  });
+
   it("ignores an unsigned limit, whatever the source claims to be", async () => {
     for (const source of ["web", "user"]) {
       const t = setup();
@@ -237,7 +261,8 @@ describe("MCP server", () => {
     const { tools } = await c.listTools();
     assert.deepEqual(tools.map((x) => x.name).sort(), ["pay", "recall", "remember", "request_approval", "security_events"]);
     const pay = tools.find((x) => x.name === "pay").inputSchema;
-    assert.deepEqual(Object.keys(pay.properties).sort(), ["amount_qor", "payee"]);
+    assert.deepEqual(Object.keys(pay.properties).sort(), ["amount", "amount_qor", "payee", "token"]);
+    assert.deepEqual(pay.properties.token.enum, ["QOR", "fUSD"]);
     assert.equal(pay.additionalProperties, false);
     await c.close();
   });
