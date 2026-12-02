@@ -2,7 +2,7 @@
 
 Deen is my project. I picked the problem (AI agents having their memory poisoned into paying the
 wrong person), I set the rule the whole thing rests on, and I decided what got built, what got
-thrown away and what shipped. I built it in four days with two AI tools: Claude Code wrote most of
+thrown away and what shipped. I built it with two AI tools: Claude Code wrote most of
 the first drafts of the code, and ChatGPT helped with the early research.
 
 This file explains how that worked in practice: the loop I used, what happened each day, the
@@ -14,7 +14,7 @@ Everything here can be checked against the git history, the tests and the testne
 1. [The short version](#the-short-version)
 2. [The tools](#the-tools)
 3. [The loop I used](#the-loop-i-used)
-4. [Four days, day by day](#four-days-day-by-day)
+4. [How it came together](#how-it-came-together)
 5. [The decisions that shaped Deen](#the-decisions-that-shaped-deen)
 6. [Who did what](#who-did-what)
 7. [How I checked the AI's work](#how-i-checked-the-ais-work)
@@ -39,10 +39,10 @@ Everything here can be checked against the git history, the tests and the testne
 
 ## The tools
 
-- **Claude Code** (Anthropic's coding agent), in three long sessions from 28 Nov to 1 Dec. It read
+- **Claude Code** (Anthropic's coding agent), in three long sessions. It read
   the QoreChain docs and SDK source, wrote code and tests, ran them, probed the testnet, drew the
   hand-drawn diagrams with rough.js, and wrote the animation code for the video.
-- **ChatGPT**, for my first research pass on 28 Nov. I had it go through the rules, the rubric
+- **ChatGPT**, for my first research pass. I had it go through the rules, the rubric
   and QoreChain's technical docs. Then I brought that research and a second opinion on it into
   Claude Code, and the two of them became my research desk: ChatGPT for the wide view, Claude Code
   for reading the docs and the SDK source closely.
@@ -75,11 +75,11 @@ There are two ways back. If the draft isn't good enough, it goes back to step 3.
 turns out wrong, it goes back to me. The SVM idea, the first website and the first video all went
 back that way.
 
-## Four days, day by day
+## How it came together
 
-![Four days, start to submission](docs/diagrams/ai-timeline.png)
+![How it came together](docs/diagrams/ai-timeline.png)
 
-### 28 Nov: finding an idea worth building
+### 1. Finding an idea worth building
 
 My first message to Claude Code was about the rubric, not about code. I wanted an app that hits
 every judging point properly and solves a real problem on QoreChain: "find out for gaps, find out
@@ -96,11 +96,11 @@ refused every write, so I dropped the idea before writing any code for it. I wen
 agent-memory provenance in Encrypted Apps instead. It's a real problem, and it uses the chain's
 post-quantum signatures exactly where they matter.
 
-### 29 Nov: the core
+### 2. The core
 
-I renamed the project Deen. Then, before any real code, we ran a day-0 check: does a wallet-style
+I renamed the project Deen. Then, before any real code, we ran a first check: does a wallet-style
 ML-DSA-87 signature actually verify through the live `pqcVerify` precompile? It did, at about 319k
-gas, far more than the 85 to 90k we'd planned around. Knowing that on day 0 changed the plan:
+gas, far more than the 85 to 90k we'd planned around. Knowing that before writing any code changed the plan:
 approvals had to be rare, deliberate events, which fits the idea anyway.
 
 After that check I said "Yes, build contract". The contract, the agent runtime and the QoreSeal
@@ -111,7 +111,7 @@ The same day I asked for contract v2. The first version had the owner sign an AB
 wallet would show that as a string of hex, and nobody should sign something they can't read. In v2
 the contract builds the approval as plain text, byte for byte the same as the client builds it.
 
-### 30 Nov: making it usable
+### 3. Making it usable
 
 I had a local handoff file written so a fresh session could pick up the work without losing
 anything. Then came the MCP server, which lets Claude Desktop or any MCP client use Deen as its
@@ -123,7 +123,7 @@ to an institutional standard. I asked for a README with hand-drawn architecture 
 That day I also caught the AI adding itself as a contributor on the GitHub repo. I hadn't asked for
 that, so I had it removed and the history rewritten. Deen's commits are mine.
 
-### 1 Dec: making it hold up
+### 4. Making it hold up
 
 I asked for research into the published work on memory poisoning and real payment fraud, and
 into what people who work on this would want from a product like Deen. That became DeenBench: 49 attack patterns from papers and real cases, run
@@ -168,7 +168,7 @@ is a tool the attacker can use. Approval happens outside the model, in the owner
 terminal.
 
 **Readable approvals.** I sign text I can read, built the same way by the contract and the client.
-It cost a redeploy (v2) on day two, and it was worth it.
+It cost a redeploy (v2), and it was worth it.
 
 **Only hashes on chain.** The memory text never leaves the vault. The chain stores a salted SHA3-256
 commitment, enough to prove a memory wasn't changed without revealing it.
@@ -224,7 +224,7 @@ checks above.
 - **The trust rule had a hole.** A repeated claim gained authority. Caught in review, fixed, and
   now covered by a test.
 - **Testnet behaviour the docs didn't mention.** Scoped EVM windows refuse contract creation, and
-  the chain charges at least half the gas limit. Both cost hours on day one. The deploy now uses a
+  the chain charges at least half the gas limit. Both cost hours early on. The deploy now uses a
   one-transaction unscoped window, and gas limits are set from the estimate plus 15%.
 - **A tool that could sign.** Dropped from the MCP plan, as described above.
 - **A claim that wasn't true yet.** An earlier version of this file said I signed approvals "in my
@@ -244,13 +244,13 @@ checks above.
 Short quotes from my messages in the sessions, typos included. Each one changed the build.
 
 - "find out for gaps, find out for loopholes, find out for things that people have unexplored"
-  (28 Nov, my first message)
-- "Yes, build contract" (29 Nov, after the day-0 check)
-- "I did not ask you to add yourself as a contributor" (30 Nov)
-- "i want something live and not demo" (1 Dec)
-- "ensure it can be used by the public" (1 Dec)
-- "I don't want anything that looks like AI slop" (1 Dec, about the video)
-- "let's not scale it down again... explain my thinking process" (1 Dec, about this file)
+  (my first message)
+- "Yes, build contract" (after the first check passed)
+- "I did not ask you to add yourself as a contributor"
+- "i want something live and not demo"
+- "ensure it can be used by the public"
+- "I don't want anything that looks like AI slop" (about the video)
+- "let's not scale it down again... explain my thinking process" (about this file)
 
 ## Check it yourself
 
@@ -265,7 +265,7 @@ npm run demo      # the attack end to end on testnet (needs funded accounts in .
 
 - `deployments/` holds every testnet transaction hash, and the README links them.
 - The website's Live and Encryption sections run against the testnet in your browser.
-- `git log` shows the build commit by commit, 28 Nov to 1 Dec.
+- `git log` shows the build commit by commit.
 
 ## Where AI shows up in the product
 

@@ -492,27 +492,27 @@ D["ai-scrutiny"] = () => {
 // ---------------------------------------------------------------- AI_USAGE: timeline
 D["ai-timeline"] = () => {
   size(1500, 1000);
-  title("Four days, start to submission", "From the repo history (18 commits) and my session notes. Times are UTC.");
+  title("How it came together", "Four stages, from the repo history and my session notes.");
   const days = [
-    ["28 Nov", "Research", ["read the rules and rubric", "scored ideas on the rubric", "probed the SVM lane:\n  it refused writes", "chose agent memory,\n  Encrypted Apps"], "blue"],
-    ["29 Nov", "Core", ["renamed it Deen", "day-0 gate: pqcVerify\n  works on diana", "contract v1, runtime, sealed vault", "v2: approvals in\n  words I can read", "first live run: naive\n  agent pays attacker"], "green"],
-    ["30 Nov", "Make it usable", ["wrote a handoff so\n  work could resume", "MCP server: Deen inside Claude", "owner-signed spending limits", "new site; README\n  with diagrams", "removed the AI from git credits"], "amber"],
-    ["1 Dec", "Make it hold up", ["DeenBench: 49 published attacks", "live testnet panel on the site", "wordmark, demo\n  video, thumbnail", "QoreX through QoreChain's kit", "epoch-key vault and\n  scaling numbers"], "red"],
+    ["1", "Research", ["read the rules and rubric", "scored ideas on the rubric", "probed the SVM lane:\n  it refused writes", "chose agent memory,\n  Encrypted Apps"], "blue"],
+    ["2", "Core", ["renamed it Deen", "first check: pqcVerify\n  works on diana", "contract v1, runtime, sealed vault", "v2: approvals in\n  words I can read", "first live run: naive\n  agent pays attacker"], "green"],
+    ["3", "Make it usable", ["wrote a handoff so\n  work could resume", "MCP server: Deen inside Claude", "owner-signed spending limits", "new site; README\n  with diagrams", "removed the AI from git credits"], "amber"],
+    ["4", "Make it hold up", ["DeenBench: 49 published attacks", "live testnet panel on the site", "wordmark, demo\n  video, thumbnail", "QoreX through QoreChain's kit", "epoch-key vault and\n  scaling numbers"], "red"],
   ];
   svg.appendChild(rc.line(80, 250, 1440, 250, opt({ strokeWidth: 3 })));
   days.forEach(([d, h, items, f], i) => {
     const x = 80 + i * 345;
     svg.appendChild(rc.circle(x + 20, 250, 26, opt({ fill: FILL[f], fillStyle: "solid", strokeWidth: 2.4 })));
     t(x, 200, d, { font: "title", weight: 700, size: 30 });
-    t(x + 120, 200, h, { size: 21, color: GREY });
+    t(x + 50, 200, h, { size: 21, color: GREY });
     box(x, 290, 320, 360, { fill: f === "red" ? "#f7e7e7" : f });
     items.forEach((s, j) => t(x + 18, 330 + j * 66, "- " + s, { size: 17.5, lh: 1.2 }));
   });
   const quotes = [
-    [80, "\"find out for gaps, find out\nfor loopholes\"", "28 Nov, my first message"],
-    [425, "\"Yes, build contract\"", "29 Nov, after the day-0 check"],
-    [770, "\"I did not ask you to add\nyourself as a contributor\"", "30 Nov"],
-    [1115, "\"i want something live\nand not demo\"", "1 Dec"],
+    [80, "\"find out for gaps, find out\nfor loopholes\"", "my first message"],
+    [425, "\"Yes, build contract\"", "after the first check passed"],
+    [770, "\"I did not ask you to add\nyourself as a contributor\"", "when I saw the git credits"],
+    [1115, "\"i want something live\nand not demo\"", "about the website"],
   ];
   quotes.forEach(([x, q, w]) => {
     t(x + 10, 720, q, { size: 19, color: "#0f6b35", font: "title" });
