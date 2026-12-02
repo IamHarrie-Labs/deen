@@ -92,6 +92,16 @@
 .lv-hist li:last-child{border-bottom:0}
 .lv-hist .lv-meta{grid-column:2;font-size:12px;color:hsl(var(--muted-foreground))}
 .lv-ev{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;padding-top:3px;color:hsl(var(--primary))}
+.sl-rec{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:13.5px;font-weight:300}
+.sl-rec li{display:grid;gap:2px;padding-bottom:10px;border-bottom:1px solid hsl(var(--border))}
+.sl-rec b{font-weight:600}.sl-rec .mono{font-size:12px;color:hsl(var(--muted-foreground))}
+.sl-st{font-size:12.5px;color:hsl(var(--muted-foreground))}.sl-st.ok{color:hsl(var(--primary))}.sl-st.bad{color:hsl(var(--warn))}
+.sl-facts{grid-template-columns:1fr 1fr;margin-bottom:6px}
+.sl-tries .btn{padding:10px 14px;font-size:12px}.sl-tries .btn:disabled{opacity:.45;cursor:default}
+.sl-log{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;font-size:13.5px;font-weight:300}
+.sl-log li{display:grid;grid-template-columns:150px 1fr;gap:12px;padding-bottom:10px;border-bottom:1px solid hsl(var(--border))}
+.sl-log .sl-tag{font:600 11px "JetBrains Mono",monospace;letter-spacing:.04em;padding-top:2px;word-break:break-all}
+.sl-log li.ok .sl-tag{color:hsl(var(--primary))}.sl-log li.bad .sl-tag{color:hsl(var(--warn))}
 .lv-ev.Revoked{color:hsl(var(--warn))}.lv-ev.AgentsRotated{color:hsl(var(--foreground)/.7)}
 
 /* steps */
@@ -129,6 +139,7 @@
   <a class="logo" href="#top" aria-label="Deen home"><img class="wm" src="brand/deen-wordmark.svg" alt="Deen"> <span class="tag">TESTNET</span></a>
   <div class="links">
     <a href="#live">Live</a>
+    <a href="#seal">Encryption</a>
     <a href="#demo">Attack</a>
     <a href="#how">How it works</a>
     <a href="#security">Security</a>
@@ -203,6 +214,50 @@
           <ul class="lv-hist" id="lvHistory"><li>Reading the registry's event logs…</li></ul>
           <p class="lv-fine" id="lvHistoryNote"></p>
           <p class="lv-fine">DeenRegistry <a class="txl mono" href="docs.html#deployments">0x6a1e…f48d</a> on diana testnet (EVM chain 9800). When the landlord slot is empty, an agent with Deen refuses to pay anyone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="block" id="seal">
+    <div class="wrap">
+      <p class="eyebrow">Encryption, in your browser</p>
+      <h2 class="rise">Seal a memory to keys the chain holds.</h2>
+      <p class="lead rise">Your browser reads the ML-KEM-1024 keys that the owner and Deen's payer agent registered on QoreChain, checks each one against its owner's ML-DSA-87 key on chain, and seals your text the way Deen's vault does. It runs on QoreChain's QoreSeal library, here in this tab. Your text goes nowhere.</p>
+
+      <div class="lv-grid">
+        <div class="card">
+          <p class="label">1. Who can read it</p>
+          <ul class="sl-rec" id="slRecipients"><li>Reading the chain's key registry…</li></ul>
+          <form class="lv-form" id="slForm" style="margin-top:18px">
+            <label for="slText" class="how" style="display:block;margin-bottom:10px">2. Write a memory. It is sealed to the three readers above with ML-KEM-1024 + X25519 and AES-256-GCM, and bound to a memory ID and its SHA3-256 commitment.</label>
+            <textarea id="slText" spellcheck="false" maxlength="1000">The landlord prefers the rent on the 1st. Their account is the one I signed for in October.</textarea>
+            <div class="lv-row"><button class="btn btn-green" id="slSeal" type="submit" disabled>Seal it</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <p class="label">3. The envelope</p>
+          <div id="slEnv" hidden>
+            <div class="facts grid-lines sl-facts">
+              <div><div class="k">Size</div><div class="v" id="slSize"></div><div class="s" id="slSizeNote"></div></div>
+              <div><div class="k">Mode</div><div class="v" style="font-size:1rem" id="slMode"></div><div class="s">QoreSeal, purpose <code>deen-memory:v1</code></div></div>
+            </div>
+            <p class="lv-sub">Commitment (the only part that would ever go on chain)</p>
+            <pre class="lv-pre" id="slCommit"></pre>
+            <p class="lv-sub">First bytes of the envelope</p>
+            <pre class="lv-pre" id="slHex"></pre>
+          </div>
+          <p class="lv-sub">4. Try to break it</p>
+          <div class="lv-row sl-tries">
+            <button class="btn sl-try" data-try="you" type="button" disabled>Open with my key</button>
+            <button class="btn sl-try" data-try="stranger" type="button" disabled>Open as a stranger</button>
+            <button class="btn sl-try" data-try="flip" type="button" disabled>Flip one bit</button>
+            <button class="btn sl-try" data-try="move" type="button" disabled>Move it to another memory</button>
+          </div>
+          <ul class="sl-log" id="slLog" aria-live="polite"></ul>
+          <p class="lv-fine">Same code path as <code>src/vault.mjs</code>: same purpose, same commitment, same authenticated data. The recipient cards are in <a class="txl" href="data/recipients.json">data/recipients.json</a> and are checked against the chain before anything is sealed.</p>
         </div>
       </div>
     </div>
@@ -425,5 +480,6 @@ fetch("data/demo-run.json").then((r) => r.json()).then((run) => {
 });
 </script>
 <script src="assets/live.js"></script>
+<script src="assets/seal-lab.js"></script>
 </body>
 </html>

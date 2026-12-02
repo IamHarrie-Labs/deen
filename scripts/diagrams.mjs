@@ -16,6 +16,11 @@ const SIZES = {
   seal: [1500, 800],
   lifecycle: [1500, 820],
   mcp: [1500, 960],
+  scale: [1500, 980],
+  "ai-loop": [1500, 900],
+  "ai-split": [1500, 1040],
+  "ai-scrutiny": [1500, 980],
+  "ai-timeline": [1500, 1000],
 };
 
 const candidates = [

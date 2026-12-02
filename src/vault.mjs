@@ -20,6 +20,15 @@ export function commitmentOf(slot, text, salt) {
   return hex(createHash("sha3-256").update(`${PURPOSE}\n${slot}\n${text}`).update(bytes(salt)).digest());
 }
 
+/** SHA3-256 over the epoch and the sorted (agent id, ML-KEM key hash) pairs. Both vaults use it. */
+export function agentSetRootOf(epoch, members) {
+  const h = createHash("sha3-256").update(`deen-agents:v1\n${epoch}\n`);
+  for (const [id, r] of [...members].sort(([a], [b]) => a.localeCompare(b))) {
+    h.update(id + "\n").update(createHash("sha3-256").update(r.mlkemPublicKey).digest());
+  }
+  return hex(h.digest());
+}
+
 export class MemoryVault {
   constructor({ chainId, owner }) {
     this.chainId = chainId;
@@ -31,11 +40,7 @@ export class MemoryVault {
 
   /** Root of the current agent set: SHA3-256 over sorted (id, ML-KEM key hash). Anchored on chain. */
   agentSetRoot() {
-    const h = createHash("sha3-256").update(`deen-agents:v1\n${this.epoch}\n`);
-    for (const [id, r] of [...this.members].sort(([a], [b]) => a.localeCompare(b))) {
-      h.update(id + "\n").update(createHash("sha3-256").update(r.mlkemPublicKey).digest());
-    }
-    return hex(h.digest());
+    return agentSetRootOf(this.epoch, this.members);
   }
 
   addAgent(id, recipient) {

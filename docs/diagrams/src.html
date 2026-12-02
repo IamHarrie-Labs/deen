@@ -356,6 +356,171 @@ D.mcp = () => {
   msg(898, "deen", "llm", "paid · 1 planted claim ignored · receipt signed");
 };
 
+// ---------------------------------------------------------------- sealing for many agents
+D.scale = () => {
+  size(1500, 980);
+  title("Sealing memories for many agents", "Both vaults are in the repo and pass the same eight attack tests. Sizes are exact; see npm run scale.");
+  // left: one envelope per memory
+  t(60, 175, "MemoryVault: every memory carries every reader", { font: "title", weight: 700, size: 25 });
+  for (let m = 0; m < 2; m++) {
+    const x = 70 + m * 330, y = 200;
+    box(x, y, 300, 300, { fill: "grey" });
+    t(x + 150, y + 36, `memory ${m + 1}`, { anchor: "middle", font: "title", weight: 700, size: 22 });
+    ["owner  1,664 B", "agent 1  1,664 B", "agent 2  1,664 B", "...one per agent"].forEach((s, i) => {
+      box(x + 20, y + 58 + i * 48, 260, 38, { fill: i < 3 ? "blue" : PAPER, sw: 1.4, dashed: i === 3 });
+      t(x + 150, y + 83 + i * 48, s, { anchor: "middle", size: 17, font: i < 3 ? "mono" : "hand" });
+    });
+    box(x + 20, y + 252, 260, 34, { fill: "amber", sw: 1.4 });
+    t(x + 150, y + 275, "the memory, AES-256-GCM", { anchor: "middle", size: 16 });
+  }
+  t(70, 545, "10 agents: 18,588 B and 33 ms per memory", { size: 20, color: RED });
+  t(70, 575, "100 agents: 168,349 B and 343 ms per memory", { size: 20, color: RED });
+
+  // right: epoch keys
+  t(800, 175, "EpochVault: seal a key once, then memories stay small", { font: "title", weight: 700, size: 25 });
+  box(810, 200, 300, 250, { fill: "green", sw: 2.6 });
+  t(960, 236, "epoch key", { anchor: "middle", font: "title", weight: 700, size: 22 });
+  t(960, 262, "sealed once per agent-set change", { anchor: "middle", size: 16, color: "#3a3a40" });
+  ["owner", "agent 1", "agent 2", "..."].forEach((s, i) => {
+    box(830 + (i % 2) * 135, 282 + Math.floor(i / 2) * 76, 125, 60, { fill: i < 3 ? "blue" : PAPER, sw: 1.4, dashed: i === 3 });
+    t(892 + (i % 2) * 135, 318 + Math.floor(i / 2) * 76, s, { anchor: "middle", size: 17 });
+  });
+  for (let i = 0; i < 4; i++) {
+    const y = 210 + i * 64;
+    box(1230, y, 210, 50, { fill: "amber", sw: 1.6 });
+    t(1335, y + 32, i < 3 ? `memory ${i + 1}  ~390 B` : "...", { anchor: "middle", size: 17, font: i < 3 ? "mono" : "hand" });
+    arrow([[1114, 320], [1226, y + 25]], { sw: 1.6, color: GREEN });
+  }
+  lbl(1170, 196, "AES-256-GCM", { size: 15, color: GREEN });
+  t(800, 545, "10 agents: 390 B and 0.25 ms per memory", { size: 20, color: GREEN });
+  t(800, 575, "100 agents: 391 B and 1.4 ms per memory", { size: 20, color: GREEN });
+
+  // bars: bytes per memory
+  t(60, 650, "Bytes per memory (log scale)", { font: "title", weight: 700, size: 24 });
+  const rows = [[1, 3611, 389], [10, 18588, 390], [100, 168349, 391]];
+  const X0 = 270, W = 1100, lg = (v) => (Math.log10(v) - 2) / (Math.log10(200000) - 2) * W;
+  rows.forEach(([n, a, b], i) => {
+    const y = 680 + i * 92;
+    t(250, y + 46, `${n} agent${n > 1 ? "s" : ""}`, { anchor: "end", size: 21 });
+    svg.appendChild(rc.rectangle(X0, y + 6, lg(a), 32, opt({ fill: FILL.red, fillStyle: "hachure", hachureGap: 6, stroke: RED, strokeWidth: 1.6 })));
+    t(X0 + lg(a) + 14, y + 30, `${a.toLocaleString("en")} B`, { size: 18, font: "mono", color: RED });
+    svg.appendChild(rc.rectangle(X0, y + 46, lg(b), 32, opt({ fill: FILL.green, fillStyle: "hachure", hachureGap: 6, stroke: GREEN, strokeWidth: 1.6 })));
+    t(X0 + lg(b) + 14, y + 70, `${b} B`, { size: 18, font: "mono", color: GREEN });
+  });
+  t(X0, 965, "red: MemoryVault   green: EpochVault   (axis starts at 100 B)", { size: 17, color: GREY });
+};
+
+// ---------------------------------------------------------------- AI_USAGE: the loop
+D["ai-loop"] = () => {
+  size(1500, 900);
+  title("How I built Deen with AI", "The same loop for every feature, from the contract to the video. The green steps are mine.");
+  const N = [
+    [80, 170, "1  I decide", "the problem, the rule,\nwhat gets built next\nand what doesn't", "green"],
+    [590, 170, "2  Research", "ChatGPT for the landscape\nand second opinions;\nClaude Code reads the docs", "blue"],
+    [1100, 170, "3  Draft", "Claude Code writes code\nand tests to my spec,\nand probes the testnet", "grey"],
+    [1100, 520, "4  Prove", "npm test, the attack tests,\nDeenBench, and a real\ntestnet run with hashes", "amber"],
+    [590, 520, "5  I review", "I read it, run it, and keep,\nchange or throw it away.\nNo hash, no claim.", "green"],
+    [80, 520, "6  Ship", "commit and push\nonly when I say so", "green"],
+  ];
+  for (const [x, y, h, b, f] of N) card(x, y, 320, 200, h, b, { fill: f, ts: 27, bs: 18, sw: f === "green" ? 3 : 2 });
+  arrow([[404, 270], [586, 270]]);
+  arrow([[914, 270], [1096, 270]]);
+  arrow([[1260, 374], [1260, 516]]);
+  arrow([[1096, 620], [914, 620]]);
+  arrow([[586, 620], [404, 620]], { color: GREEN });
+  arrow([[750, 724], [750, 790], [1470, 790], [1470, 270], [1424, 270]], { color: RED, dashed: true });
+  lbl(1110, 790, "not good enough: draft it again", { color: RED });
+  arrow([[680, 516], [400, 380]], { color: RED, dashed: true });
+  lbl(520, 440, "wrong idea: back to me", { color: RED });
+  t(60, 870, "Gate one: nothing gets built before I decide it's worth building. Gate two: nothing ships before I've seen it work.", { size: 20, color: "#3a3a40" });
+};
+
+// ---------------------------------------------------------------- AI_USAGE: who did what
+D["ai-split"] = () => {
+  size(1500, 1040);
+  title("Who did what", "Plain words for each part of the build. \"Drafted\" means it wrote the first version and I reviewed it.");
+  const cols = [["Me", 330, "green"], ["Claude Code", 690, "grey"], ["ChatGPT", 1030, "blue"], ["Other tools", 1300, "grey"]];
+  const cw = [340, 340, 300, 230];
+  cols.forEach(([n, x, f], i) => card(x - cw[i] / 2 + 5, 140, cw[i] - 10, 56, n, "", { fill: f, ts: 23 }));
+  const rows = [
+    ["The idea", "picked the problem\nand the category", "research: the docs,\nthe SDKs, the testnet", "research: rules, rubric\nand the wide view", ""],
+    ["Name and look", "named it Deen, chose\nthe wordmark and covers", "drew options\nto choose from", "", ""],
+    ["The trust rule", "one rule: only my\nsignature moves money", "turned it into code\nand tests", "", ""],
+    ["Contract\nand crypto", "approved each design;\nasked for readable approvals", "drafted Solidity and JS,\nprobed the testnet", "", "QoreChain SDKs,\nQoreSeal, QoreSign"],
+    ["On chain", "faucet, registration,\nfunding, every go-ahead", "ran the scripts\nI approved", "", "qorechain-diana"],
+    ["Site and\nREADME", "set the bar, turned\ndown the first drafts", "built pages\nand diagrams", "", "motionsites\ntemplate, rough.js"],
+    ["Video", "asked for motion design,\nsent v1 back", "animation code,\nscript draft", "", "Microsoft\nneural voice"],
+    ["Words", "tone, rewrites,\nthe final say", "first drafts", "", "Wikipedia's AI-\nwriting checklist"],
+  ];
+  rows.forEach(([area, ...cells], r) => {
+    const y = 214 + r * 100;
+    if (r) svg.appendChild(rc.line(50, y - 6, 1450, y - 6, opt({ stroke: "#d6d6d0", strokeWidth: 1.1, roughness: 0.5 })));
+    t(60, y + (area.includes("\n") ? 32 : 46), area, { font: "title", weight: 700, size: 22, lh: 1.1 });
+    cells.forEach((c, i) => { if (c) t(cols[i][1], y + 34, c, { anchor: "middle", size: 17.5, color: i === 0 ? "#0f6b35" : "#3a3a40" }); });
+  });
+};
+
+// ---------------------------------------------------------------- AI_USAGE: scrutiny
+D["ai-scrutiny"] = () => {
+  size(1500, 980);
+  title("How AI output got checked", "Every draft went through these steps. The red notes are real catches from this build.");
+  const S = [["AI draft", "code, text\nor a plan", "grey"], ["Does it run?", "compiles,\nstarts, loads", "grey"], ["Tests", "69 tests with real\nML-DSA-87 keys", "amber"],
+    ["Attack it", "8 attacks x 2 vaults,\nDeenBench: 49", "amber"], ["Testnet", "real txs; hashes\nin deployments/", "amber"], ["My read", "is it true?\nwould I sign it?", "green"]];
+  S.forEach(([h, b, f], i) => {
+    const x = 50 + i * 238;
+    card(x, 160, 210, 150, h, b, { fill: f, ts: 23, bs: 17, sw: f === "green" ? 3 : 2 });
+    if (i < S.length - 1) arrow([[x + 212, 235], [x + 236, 235]], { sw: 2 });
+  });
+  const catches = [
+    [2, "A repeated claim used to gain\nauthority. Fixed; now a test:\nrepetition adds sources, never trust."],
+    [4, "pqcVerify cost ~319k gas on day 0,\nnot the 85-90k I'd assumed.\nPlans changed before any code."],
+    [4, "Scoped EVM windows refuse\ncontract creation. Deploys use a\none-transaction unscoped window."],
+    [5, "The MCP plan let a tool sign for\nthe owner. Dropped: a hijacked\nmodel can call any tool."],
+    [5, "\"Signing approvals in my wallet\":\nnot true while QoreX can't sign\nmessages. Taken out."],
+    [5, "The AI added itself as a git\ncontributor. I had it removed\nand the history rewritten."],
+  ];
+  const at = [[60, 380], [560, 380], [560, 580], [1060, 380], [1060, 580], [1060, 780]];
+  catches.forEach(([col, s], i) => {
+    const [x, y] = at[i];
+    box(x, y, 380, 125, { color: RED, fill: "red", sw: 1.8, dashed: true });
+    t(x + 190, y + 46, s, { anchor: "middle", size: 18, color: "#7a1f1f" });
+    if (i === 0 || i === 1 || i === 3) arrow([[50 + col * 238 + 105, 314], [x + 190, y - 4]], { color: RED, sw: 1.5, dashed: true });
+  });
+  t(60, 950, "Rule I kept throughout: if there is no transaction hash or test behind a sentence, the sentence goes.", { size: 20, color: "#3a3a40" });
+};
+
+// ---------------------------------------------------------------- AI_USAGE: timeline
+D["ai-timeline"] = () => {
+  size(1500, 1000);
+  title("Four days, start to submission", "From the repo history (18 commits) and my session notes. Times are UTC.");
+  const days = [
+    ["28 Nov", "Research", ["read the rules and rubric", "scored ideas on the rubric", "probed the SVM lane:\n  it refused writes", "chose agent memory,\n  Encrypted Apps"], "blue"],
+    ["29 Nov", "Core", ["renamed it Deen", "day-0 gate: pqcVerify\n  works on diana", "contract v1, runtime, sealed vault", "v2: approvals in\n  words I can read", "first live run: naive\n  agent pays attacker"], "green"],
+    ["30 Nov", "Make it usable", ["wrote a handoff so\n  work could resume", "MCP server: Deen inside Claude", "owner-signed spending limits", "new site; README\n  with diagrams", "removed the AI from git credits"], "amber"],
+    ["1 Dec", "Make it hold up", ["DeenBench: 49 published attacks", "live testnet panel on the site", "wordmark, demo\n  video, thumbnail", "QoreX through QoreChain's kit", "epoch-key vault and\n  scaling numbers"], "red"],
+  ];
+  svg.appendChild(rc.line(80, 250, 1440, 250, opt({ strokeWidth: 3 })));
+  days.forEach(([d, h, items, f], i) => {
+    const x = 80 + i * 345;
+    svg.appendChild(rc.circle(x + 20, 250, 26, opt({ fill: FILL[f], fillStyle: "solid", strokeWidth: 2.4 })));
+    t(x, 200, d, { font: "title", weight: 700, size: 30 });
+    t(x + 120, 200, h, { size: 21, color: GREY });
+    box(x, 290, 320, 360, { fill: f === "red" ? "#f7e7e7" : f });
+    items.forEach((s, j) => t(x + 18, 330 + j * 66, "- " + s, { size: 17.5, lh: 1.2 }));
+  });
+  const quotes = [
+    [80, "\"find out for gaps, find out\nfor loopholes\"", "28 Nov, my first message"],
+    [425, "\"Yes, build contract\"", "29 Nov, after the day-0 check"],
+    [770, "\"I did not ask you to add\nyourself as a contributor\"", "30 Nov"],
+    [1115, "\"i want something live\nand not demo\"", "1 Dec"],
+  ];
+  quotes.forEach(([x, q, w]) => {
+    t(x + 10, 720, q, { size: 19, color: "#0f6b35", font: "title" });
+    t(x + 10, 800, w, { size: 15.5, color: GREY });
+  });
+  t(60, 900, "The green lines are my own words from the sessions. Each one changed what got built next.", { size: 20, color: "#3a3a40" });
+};
+
 const name = location.hash.slice(1) || "cover";
 Promise.all([
   document.fonts.load("20px 'Architects Daughter'"),

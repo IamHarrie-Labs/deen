@@ -1,0 +1,135 @@
+{
+  "measuredAt": "2026-12-01T13:32:58.646Z",
+  "machine": "win32 x64, node v24.18.0",
+  "memoriesPerRun": 200,
+  "note": "Times are per memory on the machine above; sizes are exact. The reader is one agent. EpochVault's read includes opening the epoch key once per epoch.",
+  "rows": [
+    {
+      "agents": 1,
+      "perMemory": {
+        "bytesPerMemory": 3611,
+        "writeMs": 6.078,
+        "readMs": 2.666,
+        "vaultKiB": 982
+      },
+      "epoch": {
+        "bytesPerMemory": 389,
+        "writeMs": 0.128,
+        "readMs": 0.121,
+        "vaultKiB": 157
+      }
+    },
+    {
+      "agents": 2,
+      "perMemory": {
+        "bytesPerMemory": 5275,
+        "writeMs": 8.634,
+        "readMs": 2.512,
+        "vaultKiB": 1416
+      },
+      "epoch": {
+        "bytesPerMemory": 389,
+        "writeMs": 0.129,
+        "readMs": 0.092,
+        "vaultKiB": 159
+      }
+    },
+    {
+      "agents": 5,
+      "perMemory": {
+        "bytesPerMemory": 10267,
+        "writeMs": 16.261,
+        "readMs": 3.149,
+        "vaultKiB": 2716
+      },
+      "epoch": {
+        "bytesPerMemory": 389,
+        "writeMs": 0.166,
+        "readMs": 0.107,
+        "vaultKiB": 166
+      }
+    },
+    {
+      "agents": 10,
+      "perMemory": {
+        "bytesPerMemory": 18588,
+        "writeMs": 33.08,
+        "readMs": 2.956,
+        "vaultKiB": 4883
+      },
+      "epoch": {
+        "bytesPerMemory": 390,
+        "writeMs": 0.245,
+        "readMs": 0.092,
+        "vaultKiB": 177
+      }
+    },
+    {
+      "agents": 25,
+      "perMemory": {
+        "bytesPerMemory": 43548,
+        "writeMs": 73.881,
+        "readMs": 3.466,
+        "vaultKiB": 11383
+      },
+      "epoch": {
+        "bytesPerMemory": 390,
+        "writeMs": 0.503,
+        "readMs": 0.166,
+        "vaultKiB": 210
+      }
+    },
+    {
+      "agents": 50,
+      "perMemory": {
+        "bytesPerMemory": 85148,
+        "writeMs": 308.688,
+        "readMs": 7.607,
+        "vaultKiB": 22216
+      },
+      "epoch": {
+        "bytesPerMemory": 390,
+        "writeMs": 1.933,
+        "readMs": 0.231,
+        "vaultKiB": 264
+      }
+    },
+    {
+      "agents": 100,
+      "perMemory": {
+        "bytesPerMemory": 168349,
+        "writeMs": 343.135,
+        "readMs": 5.206,
+        "vaultKiB": 43883
+      },
+      "epoch": {
+        "bytesPerMemory": 391,
+        "writeMs": 1.439,
+        "readMs": 0.092,
+        "vaultKiB": 372
+      }
+    }
+  ],
+  "chain": {
+    "note": "Only approvals, revocations and agent-set changes touch the chain. Writing or reading a memory never does, so chain cost does not grow with the number of memories or agents.",
+    "gas": {
+      "owner-signed approval verified by pqcVerify and recorded": {
+        "gasUsed": 408535,
+        "tx": "0xdedcfa42c3fa985def70e86c44f808cd0fc3a7f78474ebb715528977a46e3fa0"
+      },
+      "owner approves a new landlord address (supersedes)": {
+        "gasUsed": 408655,
+        "tx": "0xf55a0dfca999703eac9975c9eed9c25b692f26182cb7d5180de68a0d54cef147"
+      },
+      "owner starts agent epoch 2": {
+        "gasUsed": 312915,
+        "tx": "0xa67586b5bf2a2c214bc652b169175b1dffdbd83b77184dd9be52663a5f9be621"
+      },
+      "owner revokes the landlord memory": {
+        "gasUsed": 333165,
+        "tx": "0xb8aaf0f0bca69444fa70b9c5b6d8d91fc573609ed90cb1d5321e318bd049865f"
+      }
+    },
+    "onChainPerApprovedMemory": "one 32-byte SHA3-256 commitment and a memory id; the text and the ciphertext stay off chain"
+  }
+}

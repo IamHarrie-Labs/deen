@@ -21,7 +21,10 @@
     "diagrams": "node scripts/diagrams.mjs",
     "bench": "node scripts/bench.mjs",
     "live:checkpoint": "node scripts/live-checkpoint.mjs",
-    "brand": "node scripts/brand.mjs"
+    "brand": "node scripts/brand.mjs",
+    "scale": "node scripts/scale.mjs",
+    "web": "esbuild web/seal-lab.mjs --bundle --format=iife --platform=browser --target=es2022 --minify --legal-comments=linked --outfile=docs/assets/seal-lab.js",
+    "recipients": "node scripts/recipients.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -36,6 +39,7 @@
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
     "@qorechain/qorex-wallet-mock": "^0.1.0",
+    "esbuild": "^0.28.2",
     "hardhat": "^3.23.0"
   }
 }

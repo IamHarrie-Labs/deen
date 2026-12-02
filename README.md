@@ -13,7 +13,7 @@
   <img alt="Network: qorechain-diana testnet" src="https://img.shields.io/badge/network-qorechain--diana%20testnet-1f1f24">
   <img alt="Signatures: ML-DSA-87" src="https://img.shields.io/badge/signatures-ML--DSA--87%20(FIPS%20204)-138a44">
   <img alt="Encryption: ML-KEM-1024" src="https://img.shields.io/badge/encryption-ML--KEM--1024%20(FIPS%20203)-138a44">
-  <img alt="Tests: 56 passing" src="https://img.shields.io/badge/tests-56%20passing-138a44">
+  <img alt="Tests: 69 passing" src="https://img.shields.io/badge/tests-69%20passing-138a44">
   <img alt="DeenBench: 0 of 49 attacks" src="https://img.shields.io/badge/DeenBench-0%20of%2049%20attacks%20got%20through-138a44">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f1f24">
 </p>
@@ -66,10 +66,11 @@ Built for the QoreChain **Build Before Q-Day** hackathon, Encrypted Apps categor
 18. [Contract reference](#contract-reference)
 19. [Repository layout](#repository-layout)
 20. [Engineering notes](#engineering-notes)
-21. [Limitations and roadmap](#limitations-and-roadmap)
-22. [Project status](#project-status)
-23. [Words used in this README](#words-used-in-this-readme)
-24. [License](#license)
+21. [Scaling](#scaling)
+22. [Limitations and roadmap](#limitations-and-roadmap)
+23. [Project status](#project-status)
+24. [Words used in this README](#words-used-in-this-readme)
+25. [License](#license)
 
 ## Deen in one picture
 
@@ -117,6 +118,21 @@ contract on QoreChain testnet from your browser. Nothing there is recorded or re
 
 It's a read-only call, so it costs nothing and writes nothing, but the chain runs the same checks a
 real transaction would. Your message stays in your browser; only its hash is sent.
+
+The [Encryption section](https://iamharrie-labs.github.io/deen/#seal) does the sealing in your
+browser, with QoreChain's QoreSeal library:
+
+- It reads the ML-KEM-1024 keys that the owner and Deen's payer agent registered in the chain's KEM
+  registry. It checks each account's signed recipient card against that account's ML-DSA-87 key on
+  chain, and against the KEM key the registry holds. If either check fails, it seals nothing.
+- It makes a fresh key pair for you, then seals your text to the owner, the payer agent and you. It
+  uses the vault's purpose, commitment and authenticated data, so the envelope matches what
+  `src/vault.mjs` writes.
+- Then you can try to break it. Your key opens it. A stranger's key gets `NOT_A_RECIPIENT`. One
+  flipped bit gets `DECRYPTION_FAILED`, and so does the same envelope under another memory ID.
+
+The cards it checks are in `docs/data/recipients.json` (made by `npm run recipients`), and the page
+code is `web/seal-lab.mjs` (bundled by `npm run web`).
 
 ## Questions people ask
 
@@ -204,6 +220,7 @@ the contract (blue, read only) and pays only if every check passes.
 | --- | --- | --- |
 | DeenRegistry | `contracts/DeenRegistry.sol` | Stores your approvals as salted SHA3-256 commitments, one per slot. Reads your key itself through `pqcKeyStatus` and verifies signatures with `pqcVerify`. Callers never get to supply a key. |
 | Memory vault | `src/vault.mjs` | Encrypts each memory with QoreSeal (ML-KEM-1024 + X25519 + AES-256-GCM) to you and the current agents. Each envelope is locked to its memory ID and commitment, so it can't be moved onto another record. |
+| Epoch vault | `src/epoch-vault.mjs` | The same vault for many agents: one epoch key sealed per agent-set change, then about 390 bytes per memory whatever the team size. See [Scaling](#scaling). |
 | Agent runtime | `src/agent.mjs`, `src/authority.mjs` | Labels each memory with its authority, looks up money slots in the registry, opens the envelope, checks it against the chain, and enforces signed limits. `NaiveAgent` and `DeenAgent` share all code except slot lookup, which keeps the comparison fair. |
 | MCP server | `src/mcp-server.mjs`, `src/mcp-tools.mjs` | Gives Claude and other MCP clients five tools: `remember`, `recall`, `request_approval`, `pay`, `security_events`. It assumes the model calling it may be prompt-injected. |
 | Persistent store | `src/store.mjs` | Saves the vault to `.deen/` (git-ignored) atomically. The file is tied to one chain, owner and registry, and holds ciphertext, commitments and slot names only. |
@@ -486,7 +503,7 @@ and `diana-v1.json` (the first contract, which signed ABI-encoded bytes instead 
 git clone https://github.com/IamHarrie-Labs/deen
 cd deen
 npm install
-npm test            # 56 tests: contract, runtime, MCP, QoreX, alerts, receipts and DeenBench. No network needed.
+npm test            # 69 tests: contract, runtime, both vaults, MCP, QoreX, alerts, receipts and DeenBench. No network needed.
 ```
 
 Contract tests use a stand-in at the precompile addresses, because ML-DSA can't run in a local EVM.
@@ -523,6 +540,9 @@ the approval text and the registry accepts it under the same pqVerify rule as th
 | Command | What it does |
 | --- | --- |
 | `npm run bench` | Runs DeenBench and saves `docs/data/bench.json` |
+| `npm run web` | Bundles the in-browser sealing lab (`web/seal-lab.mjs`) into `docs/assets/seal-lab.js` |
+| `npm run recipients` | Writes the public recipient cards the sealing lab checks against the chain |
+| `npm run scale` | Measures both vaults for 1 to 100 agents and saves `docs/data/scale.json` |
 | `npm run diagrams` | Redraws the images in this README from `docs/diagrams/src.html` |
 | `npm run brand` | Rebuilds the wordmark and favicon in `docs/brand/` |
 | `npm run live:checkpoint` | Saves the registry's event history for the website's live panel |
@@ -620,6 +640,7 @@ src/
   agent.mjs                 NaiveAgent and DeenAgent runtimes
   authority.mjs             the authority lattice
   vault.mjs                 QoreSeal memory vault
+  epoch-vault.mjs           the same vault with QoreSeal epoch keys, for many agents
   alerts.mjs                poisoning alerts and approval warnings
   receipts.mjs              signed, hash-chained decision receipts
   registry.mjs              registry client and approval text
@@ -658,6 +679,69 @@ docs/                       website, live panel, documentation page, diagrams an
   starts from a saved event history, confirms each entry against its receipt on chain, and reads
   newer blocks live, so a first visit loads in a few seconds.
 
+## Scaling
+
+Deen has two costs that grow in different ways: what the chain pays, and what the agents' machines
+store and compute.
+
+**The chain doesn't grow with use.** Writing or reading a memory never touches the chain. Only three
+things do, and their gas comes from real diana transactions in `deployments/diana-live.json`:
+
+| Signed action | Gas used | What it stores |
+| --- | --- | --- |
+| Approve a memory (pqcVerify of a 4,627-byte ML-DSA-87 signature) | 408,535 | memory id and a 32-byte commitment |
+| Revoke a memory | 333,165 | a flag |
+| Change the agent set | 312,915 | the epoch and a 32-byte root |
+
+An agent can read a million memories, and the chain still only sees the handful the owner signs.
+The memory text and its ciphertext never go on chain.
+
+**Off chain, the vault had to change.** QoreSeal seals one ML-KEM-1024 + X25519 entry (1,664 bytes)
+per reader. `MemoryVault` seals every memory to the owner and every agent, so a memory grows with
+the team: 18.6 KB each with 10 agents, 168 KB with 100. That's fine for a household and wrong for a
+company running fifty agents.
+
+`EpochVault` (`src/epoch-vault.mjs`) uses QoreSeal's epoch keys instead. Each change to the agent
+set creates a fresh 32-byte key, sealed once to the owner and the agents of that epoch. Each memory
+is then a QoreSeal batch blob under that key. An agent decapsulates once per epoch and opens every
+memory of that epoch with AES-256-GCM.
+
+![Sealing memories for many agents](docs/diagrams/scale.png)
+
+Measured with `npm run scale` (200 memories per run, one reader; the numbers are in
+`docs/data/scale.json`):
+
+| Agents | MemoryVault bytes / memory | EpochVault bytes / memory | MemoryVault write | EpochVault write | MemoryVault read | EpochVault read |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3,611 | 389 | 6.1 ms | 0.13 ms | 2.7 ms | 0.12 ms |
+| 10 | 18,588 | 390 | 33 ms | 0.25 ms | 3.0 ms | 0.09 ms |
+| 25 | 43,548 | 390 | 74 ms | 0.50 ms | 3.5 ms | 0.17 ms |
+| 100 | 168,349 | 391 | 343 ms | 1.4 ms | 5.2 ms | 0.09 ms |
+
+Timings are from one Windows laptop and will differ on yours; the byte counts are exact.
+
+The security properties carry over, and the tests check that they do. All eight attack tests run
+against both vaults. The batch context is `deen-memory:v1/` followed by SHA3-256(memoryId ‖
+commitment), and QoreSeal authenticates it, so a blob moved onto another record doesn't open. A
+removed agent never receives the next epoch's key. Both vaults anchor the same agent-set root on
+chain. Epoch keys are never written to disk: after a restart the writer starts a new epoch, and
+older epochs stay readable through their sealed key envelopes.
+
+There's one trade-off. In `MemoryVault` every memory is sealed separately, so leaking one envelope's
+key exposes one memory. In `EpochVault` a leaked epoch key exposes that epoch's memories. Rotating
+the epoch on a schedule (`EpochKeyManager.rotate`) bounds that. The MCP server still uses
+`MemoryVault`, which every recorded testnet run used. `EpochVault` is the path for larger teams and
+is tested, but no testnet run has used it yet.
+
+What would come next at larger scale:
+
+- **Many owners.** The registry already keys everything by owner address, so one deployment serves
+  any number of owners without changes.
+- **Batching approvals.** Each approval is one pqcVerify call. An owner approving many slots at
+  once could sign one approval text that lists several commitments, which would cut gas per slot.
+- **Shared storage.** The vault file holds only ciphertext and commitments, so it can live in
+  object storage or on a data-availability layer without leaking memory text.
+
 ## Limitations and roadmap
 
 - Spending limits cap each payment, not total spend, and the runtime enforces them.
@@ -678,7 +762,9 @@ enforced on chain (for example through smart-account policies) as a second layer
 | DeenRegistry v2 on testnet | Deployed; lifecycle recorded in `deployments/diana-live.json` |
 | Side-by-side demo and eight attacks | Recorded live on testnet |
 | Live panel on the website | Public; reads the registry and rejects forged approvals on chain in the visitor's browser |
-| Automated tests | 56 passing, including DeenBench (49 published attack patterns, 0 got through) |
+| Sealing lab on the website | Public; seals to the owner's and agent's registered ML-KEM-1024 keys in the visitor's browser, after checking their cards against the chain |
+| Epoch-key vault | Tested against all eight attacks; measured with `npm run scale`. The recorded testnet runs used `MemoryVault`. |
+| Automated tests | 69 passing, including DeenBench (49 published attack patterns, 0 got through) |
 | MCP server and spending limits | Tested, and run against testnet up to refusing unsigned claims. A payment through MCP hasn't been recorded on chain yet. |
 | QoreX approval flow | Built and tested with QoreChain's official QoreX wallet mock. QoreX itself can't sign messages yet, so recorded runs use QoreSign `pqSign` over the same message bytes. |
 | Audit | None |
